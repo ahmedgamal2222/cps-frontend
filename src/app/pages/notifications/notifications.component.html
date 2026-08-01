@@ -1,0 +1,54 @@
+<app-inner-page-banner [pageTitle]="'جميع الاشعارات'" />
+
+<div class="notifications-container mt-4 mb-4">
+  <div class="notifications-header">
+    <h2>جميع الاشعارات</h2>
+    <div class="notifications-count">
+      {{ notifications.length }} إشعار
+    </div>
+  </div>
+
+  <div class="notifications-list" *ngIf="notifications.length > 0; else noNotifications">
+    <div 
+      class="notification-item"
+      *ngFor="let notification of notifications; trackBy: trackByNotificationId"
+      [ngClass]="[getNotificationClass(notification.type), notification.isRead ? 'read' : 'unread']"
+      (click)="onNotificationClick(notification)"
+    >
+      <div class="notification-icon">
+        <i [class]="getNotificationIcon(notification.type)"></i>
+      </div>
+
+      <div class="notification-content">
+        <div class="notification-text">
+          <div class="notification-title">{{ getNotificationTitle(notification) }}</div>
+          <div class="notification-subtitle" *ngIf="getNotificationSubtitle(notification)">
+            {{ getNotificationSubtitle(notification) }}
+          </div>
+        </div>
+        <div class="notification-date">
+          {{ formatDate(notification.creationDate) }}
+        </div>
+      </div>
+
+      <!-- 🔵 Dot for unread -->
+      <div class="notification-status" *ngIf="!notification.isRead">
+        <span class="status-dot"></span>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #noNotifications>
+    <div class="no-notifications">
+      <i class="bx bx-bell-off"></i>
+      <h3>لا توجد اشعارات</h3>
+      <p>أنت محدث بالكامل!</p>
+    </div>
+  </ng-template>
+
+  <!-- <div class="notifications-footer" *ngIf="notifications.length > 0">
+    <button class="mark-all-read-btn" (click)="markAllAsRead()">
+      تحديد الكل كمقروء
+    </button>
+  </div> -->
+</div>

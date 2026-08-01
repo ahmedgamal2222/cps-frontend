@@ -1,0 +1,58 @@
+<div class="admin-page" dir="rtl">
+  <h2>إدارة الكوبونات والأكواد المجانية</h2>
+
+  <div class="card">
+    <h4>إنشاء كوبون</h4>
+    <div class="grid">
+      <input [(ngModel)]="form.code" placeholder="الكود (اتركه فارغ للتوليد التلقائي)" />
+      <select [(ngModel)]="form.type">
+        <option [ngValue]="0">Free (مجاني 100%)</option>
+        <option [ngValue]="1">Percentage (خصم نسبة)</option>
+      </select>
+      <input type="number" [(ngModel)]="form.discountPercentage" [disabled]="form.type === 0" placeholder="نسبة الخصم" />
+      <input type="number" [(ngModel)]="form.coachingProgramId" placeholder="ProgramId (اختياري)" />
+      <input type="datetime-local" [(ngModel)]="form.expiresAt" placeholder="تاريخ الانتهاء" />
+      <input type="number" [(ngModel)]="form.maxUsages" placeholder="الحد الأقصى للاستخدام" />
+    </div>
+    <button class="btn" (click)="create()">إنشاء</button>
+  </div>
+
+  <div class="card">
+    <div class="row-between">
+      <h4>قائمة الكوبونات</h4>
+      <button class="btn btn-light" (click)="load()">تحديث</button>
+    </div>
+
+    <div *ngIf="loading">جارٍ التحميل...</div>
+
+    <table *ngIf="!loading" class="table">
+      <thead>
+        <tr>
+          <th>الكود</th>
+          <th>النوع</th>
+          <th>الخصم</th>
+          <th>البرنامج</th>
+          <th>الاستخدام</th>
+          <th>الانتهاء</th>
+          <th>الحالة</th>
+          <th>إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of coupons">
+          <td><strong>{{ c.code }}</strong></td>
+          <td>{{ c.type }}</td>
+          <td>{{ c.discountPercentage }}%</td>
+          <td>{{ c.programTitle || 'عام' }}</td>
+          <td>{{ c.usageCount }} / {{ c.maxUsages ?? '∞' }}</td>
+          <td>{{ c.expiresAt ? (c.expiresAt | date:'yyyy-MM-dd HH:mm') : 'لا ينتهي' }}</td>
+          <td>{{ c.isActive ? 'مفعّل' : 'موقوف' }}</td>
+          <td>
+            <button class="btn btn-light" (click)="toggle(c)">{{ c.isActive ? 'تعطيل' : 'تفعيل' }}</button>
+            <button class="btn btn-danger" (click)="delete(c)">حذف</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

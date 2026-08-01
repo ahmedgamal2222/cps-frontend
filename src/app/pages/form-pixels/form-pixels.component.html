@@ -1,0 +1,198 @@
+<div class="pixels-container" dir="rtl">
+  <!-- Header -->
+  <div class="header">
+    <h2>📡 إدارة البيكسل - صفحة الهبوط</h2>
+    <p class="subtitle">أضف بيكسلات Facebook و LinkedIn و Twitter لتتبع الزوار والتحويلات</p>
+  </div>
+
+  <!-- Add New Pixel Form -->
+  <div class="card new-pixel-card">
+    <div class="card-header">
+      <h4>➕ إضافة بيكسل جديد</h4>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>نوع البيكسل *</label>
+          <select [(ngModel)]="newPixel.pixelType" class="form-control">
+            <option *ngFor="let type of pixelTypes" [value]="type.value">
+              {{ type.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>الاسم/الوصف (اختياري)</label>
+          <input 
+            [(ngModel)]="newPixel.displayName" 
+            placeholder="مثل: Facebook Conversion" 
+            class="form-control"
+          />
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label>كود البيكسل *</label>
+        <textarea 
+          [(ngModel)]="newPixel.pixelCode" 
+          placeholder="ألصق كود البيكسل الكامل هنا (HTML/JavaScript)" 
+          rows="6"
+          class="form-control"
+        ></textarea>
+        <small class="hint">📌 ألصق كود البيكسل الكامل من{{ ' ' }}
+          <span *ngIf="newPixel.pixelType === 'Facebook'">Facebook Business Manager</span>
+          <span *ngIf="newPixel.pixelType === 'LinkedIn'">LinkedIn Campaign Manager</span>
+          <span *ngIf="newPixel.pixelType === 'Twitter'">Twitter Analytics</span>
+          <span *ngIf="newPixel.pixelType === 'Google'">Google Analytics</span>
+          <span *ngIf="newPixel.pixelType === 'Custom'">مصدرك الخاص</span>
+        </small>
+      </div>
+
+      <div class="form-group full">
+        <label>ملاحظات (اختياري)</label>
+        <textarea 
+          [(ngModel)]="newPixel.notes" 
+          placeholder="أي ملاحظات حول هذا البيكسل" 
+          rows="3"
+          class="form-control"
+        ></textarea>
+      </div>
+
+      <div class="form-actions">
+        <label class="checkbox">
+          <input type="checkbox" [(ngModel)]="newPixel.isActive" />
+          <span>البيكسل نشط</span>
+        </label>
+        <button 
+          class="btn btn-primary" 
+          (click)="createPixel()"
+          [disabled]="submitting"
+        >
+          {{ submitting ? '⏳ جاري الإضافة...' : '✅ إضافة البيكسل' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner"></div>
+    <p>جاري تحميل البيكسل...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && pixels.length === 0" class="empty-state">
+    <div class="empty-icon">📡</div>
+    <p>لا توجد بيكسلات مرتبطة حتى الآن</p>
+    <small>ابدأ بإضافة بيكسل من الأعلى</small>
+  </div>
+
+  <!-- Pixels List -->
+  <div *ngIf="!loading && pixels.length > 0" class="pixels-list">
+    <div class="list-header">
+      <h4>البيكسلات المرتبطة ({{ pixels.length }})</h4>
+    </div>
+
+    <div *ngFor="let pixel of pixels" class="pixel-card" [class.inactive]="!pixel.isActive">
+      <!-- View Mode -->
+      <div *ngIf="editingId !== pixel.id" class="pixel-view">
+        <div class="pixel-header">
+          <div class="pixel-info">
+            <span class="pixel-type">{{ getPixelTypeLabel(pixel.pixelType) }}</span>
+            <span *ngIf="pixel.displayName" class="pixel-name">{{ pixel.displayName }}</span>
+            <span class="status-badge" [class.active]="pixel.isActive">
+              {{ pixel.isActive ? '🟢 نشط' : '🔴 معطل' }}
+            </span>
+          </div>
+          <span class="pixel-date">{{ pixel.createdAt | date:'yyyy-MM-dd HH:mm' }}</span>
+        </div>
+
+        <div class="pixel-code-section">
+          <div class="code-header">
+            <span>📋 الكود:</span>
+            <button class="btn-copy" (click)="copyToClipboard(pixel.pixelCode)" title="انسخ الكود">
+              📋 انسخ
+            </button>
+          </div>
+          <pre class="code-preview">{{ pixel.pixelCode.substring(0, 200) }}...</pre>
+        </div>
+
+        <div *ngIf="pixel.notes" class="pixel-notes">
+          <strong>📝 ملاحظات:</strong> {{ pixel.notes }}
+        </div>
+
+        <div class="pixel-actions">
+          <button 
+            class="btn btn-sm btn-toggle" 
+            (click)="togglePixel(pixel.id)"
+            [title]="pixel.isActive ? 'تعطيل' : 'تفعيل'"
+          >
+            {{ pixel.isActive ? '⛔ تعطيل' : '✅ تفعيل' }}
+          </button>
+          <button 
+            class="btn btn-sm btn-edit" 
+            (click)="startEdit(pixel)"
+          >
+            ✏️ تعديل
+          </button>
+          <button 
+            class="btn btn-sm btn-delete" 
+            (click)="deletePixel(pixel.id)"
+          >
+            🗑️ حذف
+          </button>
+        </div>
+      </div>
+
+      <!-- Edit Mode -->
+      <div *ngIf="editingId === pixel.id" class="pixel-edit">
+        <div class="form-group">
+          <label>الاسم/الوصف</label>
+          <input 
+            [(ngModel)]="editPixel.displayName" 
+            placeholder="اسم البيكسل" 
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>كود البيكسل</label>
+          <textarea 
+            [(ngModel)]="editPixel.pixelCode" 
+            rows="6"
+            class="form-control"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>ملاحظات</label>
+          <textarea 
+            [(ngModel)]="editPixel.notes" 
+            rows="3"
+            class="form-control"
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <label class="checkbox">
+            <input type="checkbox" [(ngModel)]="editPixel.isActive" />
+            <span>البيكسل نشط</span>
+          </label>
+          <button 
+            class="btn btn-success" 
+            (click)="updatePixel(pixel.id)"
+            [disabled]="submitting"
+          >
+            {{ submitting ? '⏳ جاري الحفظ...' : '💾 حفظ' }}
+          </button>
+          <button 
+            class="btn btn-secondary" 
+            (click)="cancelEdit()"
+          >
+            ❌ إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

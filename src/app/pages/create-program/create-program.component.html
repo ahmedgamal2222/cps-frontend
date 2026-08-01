@@ -1,0 +1,354 @@
+<app-inner-page-banner [pageTitle]="'إنشاء تدريب جديد'"></app-inner-page-banner>
+
+<div class="full-width-container">
+  <div class="form-header">
+    <div class="form-header-content">
+      <h1 class="form-title">
+        <i class="bx bx-plus-circle"></i>
+        إنشاء تدريب جديد
+      </h1>
+      <p class="form-subtitle">اختر طريقة إنشاء التدريب وأكمل المعلومات المطلوبة</p>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="creation-mode-selector">
+      <div class="mode-options">
+        <div class="mode-card" [ngClass]="{'active': creationMode === 'manual'}" (click)="setCreationMode('manual')"
+          [class.disabled]="isSubmitting">
+          <i class="bx bx-edit-alt mode-icon"></i>
+          <h3 class="mode-title">إنشاء يدوي</h3>
+          <p class="mode-description">قم بإنشاء التدريب بنفسك عبر إضافة المحتوى والأقسام يدوياً</p>
+          <div class="mode-features">
+            <span class="feature">✓ تحكم كامل في المحتوى</span>
+            <span class="feature">✓ إضافة أقسام مخصصة</span>
+            <span class="feature">✓ إعداد سريع</span>
+          </div>
+        </div>
+
+        <div class="mode-card" 
+          [ngClass]="{'active': creationMode === 'ai', 'locked': !isAiEnabled}" 
+          (click)="setCreationMode('ai')"
+          [class.disabled]="isSubmitting"
+          [title]="!isAiEnabled ? 'غير مفعّل - تواصل مع الأدمن' : ''">
+          <i class="bx bx-brain mode-icon"></i>
+          <i *ngIf="!isAiEnabled" class="bx bx-lock-alt ai-lock-icon"></i>
+          <h3 class="mode-title">إنشاء بالذكاء الاصطناعي</h3>
+          <p class="mode-description">ارفع كتاباً ودع الذكاء الاصطناعي ينشئ التدريب تلقائياً</p>
+          <div class="mode-features" *ngIf="isAiEnabled">
+            <span class="feature">✓ إنشاء تلقائي للأقسام</span>
+            <span class="feature">✓ اختبارات ذكية</span>
+            <span class="feature">✓ توفير الوقت</span>
+          </div>
+          <div class="mode-features" *ngIf="!isAiEnabled">
+            <span class="feature locked-msg">🔒 غير مفعّل - تواصل مع الأدمن</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-indicator">
+      <div class="step" [ngClass]="{'active': isStepActive(3), 'completed': isStepCompleted(3)}">
+        <span class="step-number">3</span>
+        <span class="step-label">المرفقات</span>
+      </div>
+      <div class="step" [ngClass]="{'active': isStepActive(2), 'completed': isStepCompleted(2)}">
+        <span class="step-number">2</span>
+        <span class="step-label">المعلومات الأساسية</span>
+      </div>
+      <div class="step" [ngClass]="{'active': isStepActive(1), 'completed': isStepCompleted(1)}">
+        <span class="step-number">1</span>
+        <span class="step-label">اختيار النوع</span>
+      </div>
+    </div>
+
+    <form [formGroup]="programForm" (ngSubmit)="submitForm()" enctype="multipart/form-data" novalidate>
+      <div class="form-content">
+
+        <!-- Basic Information Fields (Always visible) -->
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bx bx-heading"></i>
+            عنوان التدريب
+            <span class="required">*</span>
+          </label>
+          <div class="input-wrapper">
+            <input formControlName="title" class="form-control"
+              [ngClass]="{'is-invalid': isFieldInvalid('title'), 'is-valid': programForm.get('title')?.valid && programForm.get('title')?.touched}"
+              placeholder="أدخل عنوان التدريب هنا" [disabled]="isSubmitting">
+            <i class="input-icon bx bx-text"></i>
+          </div>
+          <div class="error-message" *ngIf="getFieldError('title')">
+            <i class="bx bx-error-circle"></i>
+            {{ getFieldError('title') }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bx bx-file-blank"></i>
+            تفاصيل التدريب
+            <span class="required">*</span>
+          </label>
+          <div class="input-wrapper">
+            <textarea formControlName="details" rows="5" class="form-control"
+              [ngClass]="{'is-invalid': isFieldInvalid('details'), 'is-valid': programForm.get('details')?.valid && programForm.get('details')?.touched}"
+              placeholder="اكتب وصفاً تفصيلياً عن محتوى التدريب وأهدافه..." [disabled]="isSubmitting"></textarea>
+          </div>
+          <div class="character-count">
+            {{ getCharacterCount() }} حرف
+          </div>
+          <div class="error-message" *ngIf="getFieldError('details')">
+            <i class="bx bx-error-circle"></i>
+            {{ getFieldError('details') }}
+          </div>
+        </div>
+
+        <!-- AI General Instructions Field -->
+        <div class="form-group ai-instructions-group">
+          <label class="form-label ai-instructions-label">
+            <i class="bx bx-bulb ai-instructions-icon"></i>
+            <span class="ai-instructions-title">التعليمات العامة للذكاء الاصطناعي</span>
+            <span class="optional">(اختياري)</span>
+          </label>
+          <div class="input-wrapper ai-instructions-input-wrapper">
+            <textarea formControlName="aiGeneralInstructions" rows="4" maxlength="2000" class="form-control ai-instructions-textarea"
+              [ngClass]="{'is-invalid': isFieldInvalid('aiGeneralInstructions'), 'is-valid': programForm.get('aiGeneralInstructions')?.valid && programForm.get('aiGeneralInstructions')?.touched}"
+              placeholder="مثال: ركز على موضوع معين، تجاهل فصل معين، استخدم لغة رسمية..." [disabled]="isSubmitting"></textarea>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-1 ai-instructions-meta">
+            <small class="character-count text-muted">{{ programForm.get('aiGeneralInstructions')?.value?.length || 0 }} / 2000 حرف</small>
+            <small class="ai-instructions-desc text-info">
+              <i class="bx bx-info-circle"></i>
+              يمكنك تخصيص تعليمات للذكاء الاصطناعي حول كيفية بناء التدريب (مثلاً: تجاهل فصل، التركيز على مهارة، إلخ)
+            </small>
+          </div>
+          <div class="error-message" *ngIf="getFieldError('aiGeneralInstructions')">
+            <i class="bx bx-error-circle"></i>
+            {{ getFieldError('aiGeneralInstructions') }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bx bx-calendar"></i>
+            مدة التدريب (بالأيام)
+            <span class="required">*</span>
+          </label>
+          <div class="input-wrapper">
+            <input type="number" formControlName="duration" class="form-control"
+              [ngClass]="{'is-invalid': isFieldInvalid('duration'), 'is-valid': programForm.get('duration')?.valid && programForm.get('duration')?.touched}"
+              style="direction: ltr; text-align: left;" placeholder="مثال: 30" min="1" [disabled]="isSubmitting">
+            <i class="input-icon bx bx-time"></i>
+          </div>
+          <div class="error-message" *ngIf="getFieldError('duration')">
+            <i class="bx bx-error-circle"></i>
+            {{ getFieldError('duration') }}
+          </div>
+        </div>
+
+        <!-- Paid Training Toggle -->
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bx bx-credit-card"></i>
+            نوع التدريب
+          </label>
+          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="radio" [checked]="!isPaid" (change)="isPaid = false" [disabled]="isSubmitting" />
+              <span>مجاني</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="radio" [checked]="isPaid" (change)="isPaid = true" [disabled]="isSubmitting" />
+              <span>مدفوع</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Price Field (shown only for paid) -->
+        <div class="form-group" *ngIf="isPaid">
+          <label class="form-label">
+            <i class="bx bx-dollar"></i>
+            سعر التدريب (بالدولار)
+            <span class="required">*</span>
+          </label>
+          <div class="input-wrapper">
+            <input type="number" formControlName="price" class="form-control"
+              style="direction: ltr; text-align: left;" placeholder="مثال: 49" min="1" [disabled]="isSubmitting">
+            <i class="input-icon bx bx-dollar-circle"></i>
+          </div>
+          <div class="error-message" *ngIf="isPaid && (!programForm.get('price')?.value || programForm.get('price')?.value <= 0) && isSubmitting">
+            <i class="bx bx-error-circle"></i>
+            يرجى إدخال سعر صحيح
+          </div>
+        </div>
+
+        <!-- AI Mode: Book File Upload -->
+        <div *ngIf="creationMode === 'ai'" class="form-group">
+          <label class="form-label">
+            <i class="bx bx-book"></i>
+            ملف الكتاب
+            <span class="required">*</span>
+          </label>
+
+          <div class="file-upload-area" *ngIf="!bookFile" [class.disabled]="isSubmitting">
+            <input type="file" id="bookFile" class="file-input" (change)="onFileChange($event, 'book')" accept=".pdf"
+              [disabled]="isSubmitting">
+            <label for="bookFile" class="file-upload-label" [class.disabled]="isSubmitting">
+              <div class="upload-content">
+                <i class="bx bx-book-open"></i>
+                <h4>اختر ملف الكتاب</h4>
+                <p>اسحب وأفلت الملف هنا أو انقر للاختيار</p>
+                <span class="file-requirements">PDF فقط - حد أقصى 30MB</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="file-preview" *ngIf="bookFile">
+            <div class="file-info">
+              <i class="bx bx-file file-icon"></i>
+              <div class="file-details">
+                <span class="file-name">{{ bookFile.name }}</span>
+                <span class="file-size">{{ formatFileSize(bookFile.size) }}</span>
+              </div>
+              <button type="button" class="btn-remove" (click)="removeBookFile()" [disabled]="isSubmitting">
+                <i class="bx bx-x"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="help-text">
+            <i class="bx bx-info-circle"></i>
+            سيقوم الذكاء الاصطناعي بتحليل محتوى الكتاب وإنشاء التدريب تلقائياً مع الأقسام والاختبارات.
+            ستستغرق هذه العملية عدة دقائق وستتلقى إشعاراً عند اكتمالها.
+          </div>
+
+          <div class="error-message" *ngIf="bookErrorMessage">
+            <i class="bx bx-error-circle"></i>
+            {{ bookErrorMessage }}
+          </div>
+          <div class="error-message" *ngIf="!bookFile && creationMode === 'ai' && isSubmitting">
+            <i class="bx bx-error-circle"></i>
+            ملف الكتاب مطلوب للإنشاء بالذكاء الاصطناعي
+          </div>
+        </div>
+
+        <!-- Cover Image Upload -->
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bx bx-image"></i>
+غلاف البرنامج             <span class="required">*</span>
+          </label>
+
+          <div class="file-upload-area" *ngIf="!coverPreview" [class.disabled]="isSubmitting">
+            <input type="file" id="coverFile" class="file-input" (change)="onFileChange($event, 'cover')"
+              accept="image/*" [disabled]="isSubmitting">
+            <label for="coverFile" class="file-upload-label" [class.disabled]="isSubmitting">
+              <div class="upload-content">
+                <i class="bx bx-cloud-upload"></i>
+                <h4>اختر صورة الغلاف</h4>
+                <p>اسحب وأفلت الصورة هنا أو انقر للاختيار</p>
+                <span class="file-requirements">JPG, PNG, WebP - حد أقصى 1MB</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="image-preview" *ngIf="coverPreview">
+            <img [src]="coverPreview" alt="Cover Preview">
+            <div class="preview-overlay">
+              <button type="button" class="btn-remove" (click)="removeCoverImage()" [disabled]="isSubmitting">
+                <i class="bx bx-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="error-message" *ngIf="fileErrorMessage">
+            <i class="bx bx-error-circle"></i>
+            {{ fileErrorMessage }}
+          </div>
+          <div class="error-message" *ngIf="!coverFile && isSubmitting">
+            <i class="bx bx-error-circle"></i>
+            صورة الغلاف مطلوبة
+          </div>
+        </div>
+
+        <!-- Certificate Template Upload -->
+      <!-- Certificate Template Upload - اختياري -->
+<div class="form-group">
+  <label class="form-label">
+    <i class="bx bx-certification"></i>
+    ملف قالب الشهادة
+    <span class="optional">(اختياري)</span>
+  </label>
+
+  <div class="file-upload-area compact" *ngIf="!certificateFile" [class.disabled]="isSubmitting">
+    <input type="file" id="certificateFile" class="file-input" (change)="onFileChange($event, 'certificate')"
+      accept="image/*" [disabled]="isSubmitting">
+    <label for="certificateFile" class="file-upload-label" [class.disabled]="isSubmitting">
+      <div class="upload-content">
+        <i class="bx bx-file-plus"></i>
+        <h4>اختر ملف قالب الشهادة</h4>
+        <p>JPG, PNG, WebP - حد أقصى 5MB</p>
+      </div>
+    </label>
+  </div>
+
+  <div class="file-preview" *ngIf="certificateFile">
+    <div class="file-info">
+      <i class="bx bx-certification file-icon"></i>
+      <div class="file-details">
+        <span class="file-name">{{ certificateFile.name }}</span>
+        <span class="file-size">{{ formatFileSize(certificateFile.size) }}</span>
+      </div>
+      <button type="button" class="btn-remove" (click)="removeCertificateFile()" [disabled]="isSubmitting">
+        <i class="bx bx-x"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="help-text">
+    <i class="bx bx-info-circle"></i>
+    <span *ngIf="!certificateFile">يمكنك إرفاق قالب شهادة (اختياري). سيتم اعتماد القالب من قبل الأدمن قبل استخدامه.</span>
+    <span *ngIf="certificateFile">⚠️ تم رفع القالب وسيتم مراجعته من قبل الأدمن قبل اعتماده للطلاب.</span>
+  </div>
+
+  <div class="error-message" *ngIf="certificateErrorMessage">
+    <i class="bx bx-error-circle"></i>
+    {{ certificateErrorMessage }}
+  </div>
+</div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" [disabled]="isSubmitting" (click)="cancelCreation()">
+            <i class="bx bx-x"></i>
+            إلغاء
+          </button>
+
+          <button type="submit" class="btn btn-primary" [disabled]="isSubmitDisabled()"
+            [ngClass]="{'loading': isSubmitting}">
+            <span *ngIf="!isSubmitting">
+              <i [class]="getSubmitButtonIcon()"></i>
+              {{ getSubmitButtonText() }}
+            </span>
+            <span *ngIf="isSubmitting" class="loading-content">
+              <i [class]="getSubmitButtonIcon()"></i>
+              {{ getSubmitButtonText() }}
+            </span>
+          </button>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</div>
+
+<ngx-spinner bdColor="rgba(0, 0, 0, 0.8)" size="default" color="#fff" type="ball-scale-multiple" [fullScreen]="true"
+  [zIndex]="9999">
+  <div class="custom-spinner">
+    <div class="spinner-content">
+      <i class="bx bx-rocket"></i>
+      <h3>جاري إنشاء التدريب...</h3>
+      <p>يرجى الانتظار قليلاً</p>
+    </div>
+  </div>
+</ngx-spinner>

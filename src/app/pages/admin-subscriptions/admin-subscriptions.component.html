@@ -1,0 +1,204 @@
+<div class="admin-page" dir="rtl">
+  <!-- رأس الصفحة -->
+  <div class="page-header">
+    <h2>📊 إدارة اشتراكات المستخدمين</h2>
+    <p class="subtitle">إدارة الاشتراكات والتجديد والتفعيل اليدوي</p>
+  </div>
+
+  <!-- قسم التفعيل اليدوي -->
+  <div class="card activation-card">
+    <div class="card-header">
+      <h4>🔑 تفعيل اشتراك يدوي جديد</h4>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>معرّف المستخدم *</label>
+          <input 
+            [(ngModel)]="form.userId" 
+            placeholder="أدخل UserId" 
+            class="form-control"
+            type="text"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>رقم البرنامج *</label>
+          <input 
+            type="number" 
+            [(ngModel)]="form.programId" 
+            placeholder="أدخل رقم البرنامج" 
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>المدة (أيام)</label>
+          <input 
+            type="number" 
+            [(ngModel)]="form.durationDays" 
+            placeholder="30" 
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>ملاحظات (اختياري)</label>
+          <input 
+            [(ngModel)]="form.notes" 
+            placeholder="أضف ملاحظة" 
+            class="form-control"
+          />
+        </div>
+      </div>
+      <button 
+        class="btn btn-primary" 
+        (click)="create()"
+        [disabled]="actionLoading.has('create')"
+      >
+        {{ actionLoading.has('create') ? 'جاري التفعيل...' : '✅ تفعيل الاشتراك' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- قسم البحث والفلاتر -->
+  <div class="card filters-card">
+    <div class="card-header">
+      <h4>🔍 البحث والفلترة</h4>
+    </div>
+    <div class="card-body">
+      <div class="filters-row">
+        <div class="search-group">
+          <input 
+            [(ngModel)]="searchQuery" 
+            placeholder="ابحث برقم المستخدم أو الإيميل أو البرنامج..." 
+            class="form-control search-input"
+          />
+        </div>
+        
+        <div class="status-filter">
+          <select [(ngModel)]="selectedStatus" (change)="load()" class="form-control">
+            <option value="">جميع الحالات</option>
+            <option value="active">🟢 نشط</option>
+            <option value="expired">🟡 منتهي الصلاحية</option>
+            <option value="cancelled">🔴 ملغي</option>
+          </select>
+        </div>
+
+        <button class="btn btn-secondary" (click)="load()" [disabled]="loading">
+          {{ loading ? 'جاري التحديث...' : '🔄 تحديث' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- قسم قائمة الاشتراكات -->
+  <div class="card subscriptions-card">
+    <div class="card-header">
+      <h4>📋 قائمة الاشتراكات</h4>
+      <span class="count-badge">{{ filteredItems().length }} اشتراك</span>
+    </div>
+
+    <div *ngIf="loading" class="loading-state">
+      <div class="spinner"></div>
+      <p>جاري تحميل الاشتراكات...</p>
+    </div>
+
+    <div *ngIf="!loading && filteredItems().length === 0" class="empty-state">
+      <p>لا توجد اشتراكات</p>
+    </div>
+
+    <div *ngIf="!loading && filteredItems().length > 0" class="table-responsive">
+      <table class="subscriptions-table">
+        <thead>
+          <tr>
+            <th>المستخدم</th>
+            <th>البرنامج</th>
+            <th>الحالة</th>
+            <th>انتهاء الصلاحية</th>
+            <th>الأيام المتبقية</th>
+            <th>المصدر</th>
+            <th>الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of filteredItems()" [ngClass]="getStatusClass(s)">
+            <td class="user-cell">
+              <div class="user-info">
+                <div class="user-name">{{ s.userName }}</div>
+                <small class="user-email">{{ s.userEmail }}</small>
+              </div>
+            </td>
+            <td>
+              <span class="program-badge">{{ s.programTitle }}</span>
+            </td>
+            <td>
+              <span class="status-badge" [ngClass]="s.status">
+                {{ s.status === 'active' ? '🟢 نشط' : 
+                   s.status === 'expired' ? '🟡 منتهي' : '🔴 ملغي' }}
+              </span>
+            </td>
+            <td>
+              {{ s.expiresAt ? (s.expiresAt | date:'yyyy-MM-dd HH:mm') : '♾️ دائم' }}
+            </td>
+            <td>
+              <span class="days-remaining" 
+                    [ngClass]="getDaysRemaining(s.expiresAt) && getDaysRemaining(s.expiresAt)! < 7 ? 'warning' : ''">
+                {{ getDaysRemaining(s.expiresAt) !== null 
+                   ? (getDaysRemaining(s.expiresAt)! > 0 ? getDaysRemaining(s.expiresAt) + ' يوم' : 'منتهي')
+                   : '-' }}
+              </span>
+            </td>
+            <td>
+              <span class="source-badge">{{ s.activationSource || '-' }}</span>
+            </td>
+            <td class="actions-cell">
+              <div class="action-buttons">
+                <!-- زر التجديد السريع -->
+                <div class="renewal-menu">
+                  <button class="btn btn-sm btn-success" 
+                          [disabled]="isLoading(s.id)"
+                          title="تجديد الاشتراك">
+                    🔄 تجديد
+                  </button>
+                  <div class="renewal-options">
+                    <button *ngFor="let opt of renewalOptions"
+                            class="renewal-option"
+                            (click)="renew(s.id, opt.days)"
+                            [disabled]="isLoading(s.id)">
+                      {{ opt.label }}
+                    </button>
+                  </div>
+                </div>
+
+                <!-- جعل دائم -->
+                <button class="btn btn-sm btn-info" 
+                        (click)="makePermanent(s.id)"
+                        [disabled]="isLoading(s.id)"
+                        title="جعل الاشتراك دائماً">
+                  ♾️ دائم
+                </button>
+
+                <!-- إلغاء -->
+                <button class="btn btn-sm btn-warning" 
+                        (click)="cancel(s.id)"
+                        [disabled]="isLoading(s.id)"
+                        title="إلغاء الاشتراك">
+                  ⛔ إلغاء
+                </button>
+
+                <!-- حذف -->
+                <button class="btn btn-sm btn-danger" 
+                        (click)="remove(s.id)"
+                        [disabled]="isLoading(s.id)"
+                        title="حذف الاشتراك">
+                  🗑️ حذف
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

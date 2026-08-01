@@ -1,0 +1,150 @@
+.my-certificates-area {
+  background-color: #f9f9f9;
+  min-height: 60vh;
+
+  .section-title {
+    h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    p {
+      color: #666;
+      font-size: 1rem;
+    }
+  }
+
+  .empty-state {
+    .empty-icon {
+      font-size: 5rem;
+      color: #ccc;
+    }
+
+    h4 {
+      color: #444;
+      font-weight: 600;
+    }
+  }
+
+  .certificate-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.13);
+    }
+
+    .certificate-header {
+      position: relative;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 2rem;
+      text-align: center;
+
+      .medal-icon {
+        font-size: 3.5rem;
+        color: #ffd700;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      }
+
+      .program-thumbnail {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        width: 50px;
+        height: 50px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+      }
+    }
+
+    .certificate-body {
+      padding: 1.25rem 1.5rem;
+      flex: 1;
+
+      .program-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1a1a2e;
+        margin-bottom: 0.5rem;
+        line-height: 1.4;
+      }
+
+      .instructor,
+      .completed-date {
+        font-size: 0.85rem;
+        color: #777;
+        margin-bottom: 0.35rem;
+
+        i {
+          color: #667eea;
+        }
+      }
+
+      .certificate-badge {
+        display: inline-flex;
+        align-items: center;
+        margin-top: 0.75rem;
+        background: #e8f5e9;
+        color: #388e3c;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.3rem 0.85rem;
+        border-radius: 50px;
+
+        i {
+          font-size: 1rem;
+        }
+      }
+    }
+
+    .certificate-footer {
+      padding: 1rem 1.5rem 1.5rem;
+
+      .btn-download {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 0.65rem 1rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: opacity 0.2s ease;
+
+        &:hover:not(:disabled) {
+          opacity: 0.88;
+        }
+
+        &:disabled {
+          cursor: not-allowed;
+          opacity: 0.7;
+        }
+      }
+
+      .no-certificate-note {
+        text-align: center;
+        font-size: 0.82rem;
+        color: #999;
+        padding: 0.5rem 0;
+
+        i {
+          color: #bbb;
+        }
+      }
+    }
+  }
+}

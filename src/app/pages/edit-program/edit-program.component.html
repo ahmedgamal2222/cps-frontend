@@ -1,0 +1,203 @@
+@if(programDetails){
+<form [formGroup]="programForm" (ngSubmit)="onSubmit()">
+  <div class="mb-3">
+    <label class="form-label">عنوان الدورة</label>
+    <input type="text" class="form-control" formControlName="title">
+    <div *ngIf="programForm.get('title')?.invalid && programForm.get('title')?.touched" class="text-danger">
+      <small *ngIf="programForm.get('title')?.errors?.['required']">هذا الحقل مطلوب</small>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">تفاصيل الدورة</label>
+    <textarea rows="5" class="form-control" formControlName="details"></textarea>
+    <div *ngIf="programForm.get('details')?.invalid && programForm.get('details')?.touched" class="text-danger">
+      <small *ngIf="programForm.get('details')?.errors?.['required']">هذا الحقل مطلوب</small>
+    </div>
+  </div>
+
+  <!-- AI General Instructions Field -->
+  <div class="form-group ai-instructions-group">
+    <label class="form-label ai-instructions-label">
+      <i class="bx bx-bulb ai-instructions-icon"></i>
+      <span class="ai-instructions-title">التعليمات العامة للذكاء الاصطناعي</span>
+      <span class="optional">(اختياري)</span>
+    </label>
+    <div class="input-wrapper ai-instructions-input-wrapper">
+      <textarea formControlName="aiGeneralInstructions" rows="4" maxlength="2000" class="form-control ai-instructions-textarea"
+        [ngClass]="{'is-invalid': programForm.get('aiGeneralInstructions')?.touched && programForm.get('aiGeneralInstructions')?.invalid, 'is-valid': programForm.get('aiGeneralInstructions')?.valid && programForm.get('aiGeneralInstructions')?.touched}"
+        placeholder="مثال: ركز على موضوع معين، تجاهل فصل معين، استخدم لغة رسمية..."></textarea>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-1 ai-instructions-meta">
+   
+      <small class="ai-instructions-desc text-info">
+        <i class="bx bx-info-circle"></i>
+        يمكنك تخصيص تعليمات للذكاء الاصطناعي حول كيفية بناء التدريب (مثلاً: تجاهل فصل، التركيز على مهارة، إلخ)
+      </small>
+    </div>
+    <div class="error-message" *ngIf="programForm.get('aiGeneralInstructions')?.invalid && programForm.get('aiGeneralInstructions')?.touched">
+      <i class="bx bx-error-circle"></i>
+      <span *ngIf="programForm.get('aiGeneralInstructions')?.errors?.['maxlength']">الحد الأقصى 2000 حرف</span>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">رقم الحقيبة</label>
+    <input type="text" class="form-control" [value]="programDetails.programCode || programDetails.programId" readonly>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">الرقم السرى</label>
+    <input type="text" class="form-control" formControlName="secretKey">
+    <div *ngIf="programForm.get('secretKey')?.invalid && programForm.get('secretKey')?.touched" class="text-danger">
+      <small *ngIf="programForm.get('secretKey')?.errors?.['required']">هذا الحقل مطلوب</small>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <label class="form-label">المدة (أيام)</label>
+      <input type="number" class="form-control" formControlName="duration">
+      <div *ngIf="programForm.get('duration')?.invalid && programForm.get('duration')?.touched" class="text-danger">
+        <small *ngIf="programForm.get('duration')?.errors?.['required']">هذا الحقل مطلوب</small>
+        <small *ngIf="programForm.get('duration')?.errors?.['min']">يجب أن يكون على الأقل يومًا واحدًا</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- نوع التدريب: مجاني / مدفوع -->
+  <div class="row mt-3">
+    <div class="col">
+      <label class="form-label">نوع التدريب</label>
+      <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="radio" [checked]="!isPaid" (change)="isPaid = false" />
+          <span>مجاني</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="radio" [checked]="isPaid" (change)="isPaid = true" />
+          <span>مدفوع</span>
+        </label>
+      </div>
+      <small class="text-muted">ملاحظة: تغيير السعر يؤثر فقط على المسجلين الجدد.</small>
+    </div>
+  </div>
+
+  <!-- حقل السعر (يظهر فقط إذا مدفوع) -->
+  <div class="row mt-2" *ngIf="isPaid">
+    <div class="col">
+      <label class="form-label">السعر (بالدولار) <span class="text-danger">*</span></label>
+      <input type="number" class="form-control" formControlName="price"
+        style="direction:ltr; text-align:left;" placeholder="مثال: 49" min="1">
+      <div *ngIf="programForm.get('price')?.invalid && programForm.get('price')?.touched" class="text-danger">
+        <small *ngIf="programForm.get('price')?.errors?.['min']">السعر يجب أن يكون أكبر من صفر</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 mt-3">
+    <label class="form-label">الحالة</label>
+    <select class="form-select" formControlName="status" (change)="onEditingProgramStatus($event)">
+      <option [value]="CoachingProgramStatus.Active">نشط</option>
+      <option [value]="CoachingProgramStatus.InActive">غير نشط</option>
+      <option [value]="CoachingProgramStatus.Deleted">محذوف</option>
+    </select>
+
+
+    <div *ngIf="programForm.get('status')?.invalid && programForm.get('status')?.touched" class="text-danger">
+      <small>يجب تحديد حالة</small>
+    </div>
+  </div>
+
+  <!-- <div class="my-3">
+    <img [src]="previewImageUrl || programDetails?.coverUrl || 'images/default-cover.png'" alt="">
+  </div>
+  <div class="mb-3">
+    <label class="form-label">تحميل صورة</label>
+    <input type="file" class="form-control" (change)="onFileChange($event)">
+    <div class="text-danger">
+      <small *ngIf="fileErrorMessage">{{ fileErrorMessage }}</small>
+    </div>
+  </div> -->
+
+  <!-- Cover Image Section -->
+  <div class="image-upload-section">
+    <label class="form-label"><i class="bx bx-image"></i> صورة الغلاف</label>
+    <div class="image-preview-card">
+      <img [src]="previewImageUrl || programDetails.coverUrl || 'images/default-cover.png'" alt="صورة الغلاف" class="preview-image cover-image" />
+      <div class="image-overlay">
+        <i class="bx bx-camera"></i>
+        <span>تغيير الصورة</span>
+      </div>
+      <input type="file" class="file-input-overlay" (change)="onFileChange($event)" accept="image/*" />
+    </div>
+    <div class="text-danger">
+      <small *ngIf="fileErrorMessage">{{ fileErrorMessage }}</small>
+    </div>
+  </div>
+
+  <!-- Certificate Section -->
+  <!-- Certificate Section - اختياري -->
+<div class="image-upload-section">
+  <label class="form-label">
+    <i class="bx bx-certification"></i> 
+    شهادة الدورة
+    <span class="optional-badge">(اختياري)</span>
+  </label>
+
+  <!-- عرض حالة القالب الحالي (للأدمن فقط أو للمدرب لمعرفة حالة طلبه) -->
+  <div *ngIf="programDetails?.certificateTemplateStatus && programDetails?.certificateTemplateStatus !== 'None'" 
+       class="template-status mb-2">
+    <span class="status-badge" [ngClass]="{
+      'status-pending': programDetails.certificateTemplateStatus === 'Pending',
+      'status-approved': programDetails.certificateTemplateStatus === 'Approved',
+      'status-rejected': programDetails.certificateTemplateStatus === 'Rejected'
+    }">
+      <i class="bx" [ngClass]="{
+        'bx-time': programDetails.certificateTemplateStatus === 'Pending',
+        'bx-check-circle': programDetails.certificateTemplateStatus === 'Approved',
+        'bx-x-circle': programDetails.certificateTemplateStatus === 'Rejected'
+      }"></i>
+      {{
+        programDetails.certificateTemplateStatus === 'Pending' ? 'قيد المراجعة' :
+        programDetails.certificateTemplateStatus === 'Approved' ? 'معتمد' :
+        programDetails.certificateTemplateStatus === 'Rejected' ? 'مرفوض' : ''
+      }}
+    </span>
+    <small class="text-muted" *ngIf="programDetails?.certificateTemplateStatus === 'Pending'">
+      تم رفع هذا القالب من قبلك وسيتم مراجعته من قبل الأدمن.
+    </small>
+    <small class="text-danger" *ngIf="programDetails?.certificateTemplateStatus === 'Rejected'">
+      تم رفض هذا القالب، يرجى رفع قالب آخر.
+    </small>
+  </div>
+
+  <div class="image-preview-card certificate-card">
+    <img [src]="previewCertificateUrl || programDetails.certificateTemplate || 'images/default-certificate.png'" 
+         alt="شهادة الدورة" 
+         class="preview-image certificate-image" />
+    <div class="image-overlay">
+      <i class="bx bx-camera"></i>
+      <span>تغيير الشهادة</span>
+    </div>
+    <input type="file" class="file-input-overlay" (change)="onCertificateFileChange($event)" accept="image/*" />
+  </div>
+
+  <!-- رسالة توضيحية عند رفع قالب جديد -->
+  <div *ngIf="certificateTemplateFile" class="alert alert-info mt-2 small">
+    <i class="bx bx-info-circle"></i>
+    تم اختيار قالب جديد. سيتم وضعه في حالة "قيد المراجعة" بعد الحفظ، ولن يُستخدم حتى يوافق عليه الأدمن.
+  </div>
+
+  <div class="text-danger">
+    <small *ngIf="fileErrorMessage">{{ fileErrorMessage }}</small>
+  </div>
+</div>
+
+  <button class="btn btn-primary" [disabled]="!hasChanges() || programForm.invalid || fileErrorMessage">تحديث</button>
+</form>
+}
+
+<ngx-spinner bdColor="rgba(0, 0, 0, 0.8)" size="default" color="#fff" type="cube-transition" [fullScreen]="true"
+  [zIndex]="9999">
+</ngx-spinner>

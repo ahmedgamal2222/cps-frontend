@@ -1,0 +1,1494 @@
+<app-inner-page-banner [pageTitle]="'إدارة الاستمارة'"></app-inner-page-banner>
+
+<div class="form-dashboard" *ngIf="details; else loadingTpl">
+    <div class="container">
+        <div class="page-head">
+            <div>
+                <h2>{{ details.title }}</h2>
+                <div class="badges">
+                    <span class="badge code">كود: {{ details.formCode }}</span>
+                    <span class="badge" [class.active]="details.isActive">
+                        {{ details.isActive ? 'مفعلة' : 'غير مفعلة' }}
+                    </span>
+                    <span class="badge cloned" *ngIf="details.clonedFromId">
+                        مستردة من: {{ details.clonedFromTitle || 'استمارة أخرى' }}
+                    </span>
+                </div>
+            </div>
+            <div class="head-actions">
+                <button class="btn ghost" (click)="copyCode()">نسخ الكود</button>
+                <button class="btn ghost" (click)="copyShareLink()">نسخ رابط المشاركة</button>
+                <button class="btn ghost clone-btn" [disabled]="cloningForm" (click)="cloneForm()" title="إنشاء نسخة مستقلة من هذه الاستمارة">
+                    <i class="flaticon-copy"></i> استنساخ
+                </button>
+                <a routerLink="/my-forms" class="btn ghost">رجوع</a>
+            </div>
+        </div>
+
+        <div class="tabs-bar">
+            <button class="tab-btn" [class.active]="activeTab === 'info'" (click)="setTab('info')">
+                البيانات
+            </button>
+            <button class="tab-btn" [class.active]="activeTab === 'fields'" (click)="setTab('fields')">
+                حقول الاستمارة ({{ userFieldsCount }})
+            </button>
+            <button class="tab-btn" [class.active]="activeTab === 'messages'" (click)="setTab('messages')">
+                الرسائل المجدولة ({{ details.scheduledMessages.length }})
+            </button>
+            <button class="tab-btn" [class.active]="activeTab === 'subscribers'" (click)="setTab('subscribers')">
+                المتقدمون ({{ registrations.length }})
+            </button>
+            <button class="tab-btn" [class.active]="activeTab === 'landing'" (click)="setTab('landing')">
+                صفحة الهبوط ({{ details.landingBlocks.length }})
+            </button>
+            <button class="tab-btn" [class.active]="activeTab === 'pixels'" (click)="setTab('pixels')">
+                بيكسلات التتبع ({{ pixels.length }})
+            </button>
+        </div>
+
+        <!-- INFO TAB -->
+        <div class="card" *ngIf="activeTab === 'info'">
+            <form #infoForm="ngForm" (ngSubmit)="saveInfo(infoForm)">
+                <div class="form-group">
+                    <label>عنوان الاستمارة <span class="req">*</span></label>
+                    <input type="text" name="title" [(ngModel)]="edit.title" required maxlength="300" />
+                </div>
+                <div class="form-group">
+                    <label>الوصف</label>
+                    <textarea name="description" [(ngModel)]="edit.description" rows="4" maxlength="2000"></textarea>
+                </div>
+                <div class="form-group toggle">
+                    <label>
+                        <input type="checkbox" name="isActive" [(ngModel)]="edit.isActive" />
+                        <span>الاستمارة مفعّلة</span>
+                    </label>
+                </div>
+                <div class="form-group toggle">
+                    <label>
+                        <input type="checkbox" name="showWhatsappCheckbox" [(ngModel)]="edit.showWhatsappCheckbox" />
+                        <span>إظهار تأكيد الواتساب في صفحة الهبوط</span>
+                    </label>
+                    <small class="hint-text">عند إلغاء التفعيل، لن يُطلب من المتقدمين تأكيد وجود واتساب</small>
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn primary" [disabled]="savingInfo || infoForm.invalid">حفظ</button>
+                    <button type="button" class="btn danger" (click)="deleteForm()">حذف الاستمارة</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- FIELDS TAB -->
+        <div class="card fields-card" *ngIf="activeTab === 'fields'">
+
+            <!-- ── Add new field ── -->
+            <div class="section-header">
+                <h3>إضافة حقل جديد</h3>
+            </div>
+            <form #fieldForm="ngForm" (ngSubmit)="addField(fieldForm)" class="add-field-form">
+                <div class="row">
+                    <div class="form-group" style="flex:2">
+                        <label>اسم الحقل <span class="req">*</span></label>
+                        <input type="text" name="label" [(ngModel)]="newField.label" required maxlength="300" placeholder="مثال: الاسم الكامل" />
+                    </div>
+                    <div class="form-group" style="flex:2">
+                        <label>نص توضيحي</label>
+                        <input type="text" name="placeholder" [(ngModel)]="newField.placeholder" maxlength="300" placeholder="مثال: أدخل اسمك هنا" />
+                    </div>
+                    <div class="form-group" style="flex:1.5">
+                        <label>نوع الحقل</label>
+                        <select name="fieldType" [(ngModel)]="newField.fieldType">
+                            <option *ngFor="let t of fieldTypes" [ngValue]="t">{{ fieldTypeLabel(t) }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row" *ngIf="isSelectType(newField.fieldType)">
+                    <div class="form-group" style="flex:1">
+                        <label>الخيارات (مفصولة بفاصلة)</label>
+                        <input type="text" name="options" [(ngModel)]="newField.options" placeholder="خيار1,خيار2,خيار3" />
+                    </div>
+                </div>
+                <div class="field-add-footer">
+                    <label class="toggle-label">
+                        <input type="checkbox" name="isRequired" [(ngModel)]="newField.isRequired" />
+                        <span class="toggle-box"></span>
+                        <span>حقل مطلوب</span>
+                    </label>
+                    <button type="submit" class="btn primary">+ إضافة الحقل</button>
+                </div>
+            </form>
+
+            <div class="section-divider"></div>
+
+            <!-- ── Fields list ── -->
+            <div class="section-header">
+                <h3>حقول الاستمارة ({{ userFieldsCount }})</h3>
+                <span class="hint-inline">يمكن تعديل أو حذف أي حقل</span>
+            </div>
+
+            <div *ngIf="!userFieldsCount" class="empty-state">
+                <span>📋</span>
+                <p>لا توجد حقول بعد. أضف أول حقل أعلاه.</p>
+            </div>
+
+            <div class="field-list" *ngIf="userFieldsCount">
+                <ng-container *ngFor="let f of details.fields; let i = index">
+                <div class="field-item" *ngIf="!isAutoManagedField(f)">
+
+                    <!-- View mode -->
+                    <div class="fi-view" *ngIf="!f.__editing">
+                        <div class="fi-left">
+                            <div class="fi-num">{{ f.order }}</div>
+                            <div class="fi-body">
+                                <div class="fi-title">
+                                    <span class="fi-label">{{ f.label }}</span>
+                                    <span class="fi-type">{{ fieldTypeLabel(f.fieldType) }}</span>
+                                    <span class="badge-req" *ngIf="f.isRequired">مطلوب</span>
+                                    <span class="badge-def" *ngIf="f.isDefault">تلقائي</span>
+                                </div>
+                                <div class="fi-sub" *ngIf="f.placeholder">{{ f.placeholder }}</div>
+                                <div class="fi-sub options" *ngIf="f.options">الخيارات: {{ f.options }}</div>
+                            </div>
+                        </div>
+                        <div class="fi-actions">
+                            <button class="icon-btn" title="نقل لأعلى" (click)="moveField(f, -1)" [disabled]="f.isDefault">↑</button>
+                            <button class="icon-btn" title="نقل لأسفل" (click)="moveField(f, 1)" [disabled]="f.isDefault">↓</button>
+                            <button class="icon-btn edit" title="تعديل" (click)="startEditField(f)" [disabled]="f.isDefault">✎</button>
+                            <button class="icon-btn danger" title="حذف" (click)="deleteField(f)" [disabled]="f.isDefault" [class.disabled]="f.isDefault">×</button>
+                        </div>
+                    </div>
+
+                    <!-- Edit mode -->
+                    <ng-container *ngIf="f.__editing">
+                    <div class="field-edit-panel" *ngIf="f.__draft as d">
+                        <div class="row">
+                            <div class="form-group" style="flex:2">
+                                <label>اسم الحقل</label>
+                                <input type="text" [(ngModel)]="d.label" [ngModelOptions]="{standalone:true}" />
+                            </div>
+                            <div class="form-group" style="flex:2">
+                                <label>نص توضيحي</label>
+                                <input type="text" [(ngModel)]="d.placeholder" [ngModelOptions]="{standalone:true}" />
+                            </div>
+                            <div class="form-group" style="flex:1.5">
+                                <label>النوع</label>
+                                <select [(ngModel)]="d.fieldType" [ngModelOptions]="{standalone:true}">
+                                    <option *ngFor="let t of fieldTypes" [ngValue]="t">{{ fieldTypeLabel(t) }}</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row" *ngIf="isSelectType(d.fieldType)">
+                            <div class="form-group" style="flex:1">
+                                <label>الخيارات (مفصولة بفاصلة)</label>
+                                <input type="text" [(ngModel)]="d.options" [ngModelOptions]="{standalone:true}" />
+                            </div>
+                        </div>
+                        <div class="field-add-footer">
+                            <label class="toggle-label">
+                                <input type="checkbox" [(ngModel)]="d.isRequired" [ngModelOptions]="{standalone:true}" />
+                                <span class="toggle-box"></span>
+                                <span>حقل مطلوب</span>
+                            </label>
+                            <div class="edit-btns">
+                                <button class="btn primary sm" (click)="saveEditField(f)">حفظ</button>
+                                <button class="btn ghost sm" (click)="cancelEditField(f)">إلغاء</button>
+                            </div>
+                        </div>
+                    </div>
+                    </ng-container>
+
+                </div>
+                </ng-container>
+            </div>
+        </div>
+
+        <!-- MESSAGES TAB -->
+        <div class="card" *ngIf="activeTab === 'messages'">
+            <h3>إضافة رسالة مجدولة</h3>
+            <form #msgForm="ngForm" (ngSubmit)="addMessage(msgForm)" class="add-msg-form">
+                <div class="form-group">
+                    <label>عنوان الرسالة <span class="req">*</span></label>
+                    <input type="text" name="subject" [(ngModel)]="draft.subject" required maxlength="300" />
+                </div>
+                <div class="form-group">
+                    <label>نص الرسالة <span class="req">*</span></label>
+                    <div class="rte-wrap">
+                        <div class="rte-toolbar">
+                            <!-- Format group -->
+                            <div class="rte-group">
+                                <button type="button" class="rte-btn" title="غامق (Ctrl+B)" (click)="execCmd('bold')">
+                                    <svg viewBox="0 0 24 24"><path d="M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="مائل (Ctrl+I)" (click)="execCmd('italic')">
+                                    <svg viewBox="0 0 24 24"><path d="M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="خط تحت (Ctrl+U)" (click)="execCmd('underline')">
+                                    <svg viewBox="0 0 24 24"><path d="M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="خط في المنتصف" (click)="execCmd('strikeThrough')">
+                                    <svg viewBox="0 0 24 24"><path d="M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z"/></svg>
+                                </button>
+                            </div>
+                            <div class="rte-sep"></div>
+                            <!-- Heading group -->
+                            <div class="rte-group">
+                                <button type="button" class="rte-btn rte-text" title="عنوان H1" (click)="execCmd('formatBlock','H1')">H1</button>
+                                <button type="button" class="rte-btn rte-text" title="عنوان H2" (click)="execCmd('formatBlock','H2')">H2</button>
+                                <button type="button" class="rte-btn rte-text" title="نص عادي" (click)="execCmd('formatBlock','P')">P</button>
+                            </div>
+                            <div class="rte-sep"></div>
+                            <!-- List group -->
+                            <div class="rte-group">
+                                <button type="button" class="rte-btn" title="قائمة نقطية" (click)="execCmd('insertUnorderedList')">
+                                    <svg viewBox="0 0 24 24"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="قائمة مرقمة" (click)="execCmd('insertOrderedList')">
+                                    <svg viewBox="0 0 24 24"><path d="M2 17h2v.5H3v1h1v.5H2v1h3v-4H2v1zm1-9h1V4H2v1h1v3zm-1 3h1.8L2 13.1v.9h3v-1H3.2L5 10.9V10H2v1zm5-6v2h14V5H7zm0 14h14v-2H7v2zm0-6h14v-2H7v2z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="اقتباس" (click)="execCmd('formatBlock','BLOCKQUOTE')">
+                                    <svg viewBox="0 0 24 24"><path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg>
+                                </button>
+                            </div>
+                            <div class="rte-sep"></div>
+                            <!-- Align group -->
+                            <div class="rte-group">
+                                <button type="button" class="rte-btn" title="محاذاة يمين" (click)="execCmd('justifyRight')">
+                                    <svg viewBox="0 0 24 24"><path d="M3 21h18v-2H3v2zm6-4h12v-2H9v2zm-6-4h18v-2H3v2zm6-4h12V7H9v2zM3 3v2h18V3H3z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="محاذاة وسط" (click)="execCmd('justifyCenter')">
+                                    <svg viewBox="0 0 24 24"><path d="M7 15v2h10v-2H7zm-4 6h18v-2H3v2zm0-8h18v-2H3v2zm4-6v2h10V7H7zM3 3v2h18V3H3z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="محاذاة يسار" (click)="execCmd('justifyLeft')">
+                                    <svg viewBox="0 0 24 24"><path d="M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="ضبط الحواف" (click)="execCmd('justifyFull')">
+                                    <svg viewBox="0 0 24 24"><path d="M3 21h18v-2H3v2zm0-4h18v-2H3v2zm0-4h18v-2H3v2zm0-4h18V7H3v2zm0-6v2h18V3H3z"/></svg>
+                                </button>
+                            </div>
+                            <div class="rte-sep"></div>
+                            <!-- Link + color -->
+                            <div class="rte-group">
+                                <button type="button" class="rte-btn" title="إدراج رابط" (click)="insertLink(false)">
+                                    <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                                </button>
+                                <button type="button" class="rte-btn" title="إزالة تنسيق" (click)="execCmd('removeFormat')">
+                                    <svg viewBox="0 0 24 24"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zm-2 2.79V18h-3.21L12 20.79 9.21 18H6v-3.21L3.21 12 6 9.21V6h3.21L12 3.21 14.79 6H18v3.21L20.79 12 18 11.48z"/></svg>
+                                </button>
+                                <label class="rte-btn rte-color-btn" title="لون النص">
+                                    <svg viewBox="0 0 24 24"><path d="M2 20h20v4H2zm4.74-3h2.73l1.12-3.17h5.82L17.53 17h2.73L14.55 3h-3.1L6.74 17zm5.84-11.4h.04l2.12 6.38H10.46l2.12-6.38z"/></svg>
+                                    <input type="color" (change)="execCmd('foreColor', $any($event).target.value)" />
+                                </label>
+                                <label class="rte-btn rte-color-btn" title="لون الخلفية">
+                                    <svg viewBox="0 0 24 24"><path d="M16.56 8.94L7.62 0 6.21 1.41l2.38 2.38-5.15 5.15a1.49 1.49 0 0 0 0 2.12l5.5 5.5c.29.29.68.44 1.06.44s.77-.15 1.06-.44l5.5-5.5c.59-.58.59-1.53 0-2.12zM5.21 10L10 5.21 14.79 10H5.21zM19 11.5s-2 2.17-2 3.5c0 1.1.9 2 2 2s2-.9 2-2c0-1.33-2-3.5-2-3.5z"/></svg>
+                                    <input type="color" (change)="execCmd('hiliteColor', $any($event).target.value)" />
+                                </label>
+                            </div>
+                        </div>
+                        <div class="rte-editor" contenteditable="true" dir="rtl"
+                            (focus)="onEditorFocus($event)"
+                            (input)="onBodyInput($event, draft)"
+                            #draftEditor></div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group small">
+                        <label>أيام</label>
+                        <input type="number" min="0" name="days" [(ngModel)]="draft.days" />
+                    </div>
+                    <div class="form-group small">
+                        <label>ساعات</label>
+                        <input type="number" min="0" max="23" name="hours" [(ngModel)]="draft.hours" />
+                    </div>
+                    <div class="form-group small">
+                        <label>دقائق</label>
+                        <input type="number" min="0" max="59" name="minutes" [(ngModel)]="draft.minutes" />
+                    </div>
+                    <div class="form-group small">
+                        <label>الترتيب</label>
+                        <input type="number" min="1" name="order" [(ngModel)]="draft.order" readonly style="background:#f3f4f6" />
+                    </div>
+                </div>
+                <p class="hint">سيتم إرسال الرسالة بعد هذا الوقت من لحظة تقديم المستخدم على الاستمارة.</p>
+
+                <!-- ── قناة الإرسال ─────────────────────────────────────────── -->
+                <div class="form-group">
+                    <label>قناة الإرسال <span class="req">*</span></label>
+                    <div class="channel-row">
+                        <label class="channel-opt" [class.active]="hasChannel(draft.deliveryChannels, 1)">
+                            <input type="checkbox" [checked]="hasChannel(draft.deliveryChannels, 1)"
+                                (change)="toggleChannel(draft, 1)" />
+                            📧 بريد إلكتروني
+                        </label>
+                        <label class="channel-opt" [class.active]="hasChannel(draft.deliveryChannels, 2)">
+                            <input type="checkbox" [checked]="hasChannel(draft.deliveryChannels, 2)"
+                                (change)="toggleChannel(draft, 2)" />
+                            💬 واتساب
+                        </label>
+                        <label class="channel-opt" [class.active]="hasChannel(draft.deliveryChannels, 4)">
+                            <input type="checkbox" [checked]="hasChannel(draft.deliveryChannels, 4)"
+                                (change)="toggleChannel(draft, 4)" />
+                            📱 SMS
+                        </label>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn primary">إضافة الرسالة</button>
+                </div>
+            </form>
+
+            <hr />
+
+            <!-- ═══════ إرسال رسالة لجميع المتقدمين ═══════ -->
+            <div class="broadcast-bar">
+                <div class="bc-info">
+                    <span class="bc-icon">📢</span>
+                    <div>
+                        <div class="bc-title">إرسال رسالة فورية لجميع المتقدمين</div>
+                        <div class="bc-sub">ترسل الرسالة الآن بشكل فوري لكل المتقدمين الحاليين</div>
+                    </div>
+                </div>
+                <button class="btn broadcast-btn" (click)="openBroadcast()">
+                    📢 إرسال للجميع
+                </button>
+            </div>
+
+            <!-- Panel: نموذج البث -->
+            <div class="broadcast-panel" *ngIf="showBroadcastPanel">
+                <div class="bp-header">
+                    <span>📢 رسالة فورية لجميع المتقدمين</span>
+                    <button class="bp-close" (click)="closeBroadcast()">✕</button>
+                </div>
+                <div class="bp-body">
+                    <div class="form-group">
+                        <label>عنوان الرسالة <span class="req">*</span></label>
+                        <input type="text" [(ngModel)]="broadcastDraft.subject" [ngModelOptions]="{standalone:true}" maxlength="300" placeholder="مثال: تحديث مهم لكل المتقدمين" />
+                    </div>
+                    <div class="form-group">
+                        <label>نص الرسالة <span class="req">*</span></label>
+                        <div class="rte-wrap">
+                            <div class="rte-toolbar">
+                                <div class="rte-group">
+                                    <button type="button" class="rte-btn" title="غامق" (click)="execCmd('bold')">
+                                        <svg viewBox="0 0 24 24"><path d="M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z"/></svg>
+                                    </button>
+                                    <button type="button" class="rte-btn" title="مائل" (click)="execCmd('italic')">
+                                        <svg viewBox="0 0 24 24"><path d="M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z"/></svg>
+                                    </button>
+                                    <button type="button" class="rte-btn" title="خط تحت" (click)="execCmd('underline')">
+                                        <svg viewBox="0 0 24 24"><path d="M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z"/></svg>
+                                    </button>
+                                    <button type="button" class="rte-btn" title="خط في المنتصف" (click)="execCmd('strikeThrough')">
+                                        <svg viewBox="0 0 24 24"><path d="M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z"/></svg>
+                                    </button>
+                                </div>
+                                <div class="rte-sep"></div>
+                                <div class="rte-group">
+                                    <button type="button" class="rte-btn rte-text" title="عنوان H1" (click)="execCmd('formatBlock','H1')">H1</button>
+                                    <button type="button" class="rte-btn rte-text" title="عنوان H2" (click)="execCmd('formatBlock','H2')">H2</button>
+                                    <button type="button" class="rte-btn rte-text" title="نص عادي" (click)="execCmd('formatBlock','P')">P</button>
+                                </div>
+                                <div class="rte-sep"></div>
+                                <div class="rte-group">
+                                    <button type="button" class="rte-btn" title="قائمة نقطية" (click)="execCmd('insertUnorderedList')">
+                                        <svg viewBox="0 0 24 24"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
+                                    </button>
+                                    <button type="button" class="rte-btn" title="قائمة مرقمة" (click)="execCmd('insertOrderedList')">
+                                        <svg viewBox="0 0 24 24"><path d="M2 17h2v.5H3v1h1v.5H2v1h3v-4H2v1zm1-9h1V4H2v1h1v3zm-1 3h1.8L2 13.1v.9h3v-1H3.2L5 10.9V10H2v1zm5-6v2h14V5H7zm0 14h14v-2H7v2zm0-6h14v-2H7v2z"/></svg>
+                                    </button>
+                                </div>
+                                <div class="rte-sep"></div>
+                                <div class="rte-group">
+                                    <button type="button" class="rte-btn" title="محاذاة يمين" (click)="execCmd('justifyRight')">
+                                        <svg viewBox="0 0 24 24"><path d="M3 21h18v-2H3v2zm6-4h12v-2H9v2zm-6-4h18v-2H3v2zm6-4h12V7H9v2zM3 3v2h18V3H3z"/></svg>
+                                    </button>
+                                    <button type="button" class="rte-btn" title="محاذاة وسط" (click)="execCmd('justifyCenter')">
+                                        <svg viewBox="0 0 24 24"><path d="M7 15v2h10v-2H7zm-4 6h18v-2H3v2zm0-8h18v-2H3v2zm4-6v2h10V7H7zM3 3v2h18V3H3z"/></svg>
+                                    </button>
+                                    <button type="button" class="rte-btn" title="محاذاة يسار" (click)="execCmd('justifyLeft')">
+                                        <svg viewBox="0 0 24 24"><path d="M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z"/></svg>
+                                    </button>
+                                </div>
+                                <div class="rte-sep"></div>
+                                <div class="rte-group">
+                                    <button type="button" class="rte-btn" title="إدراج رابط" (click)="insertLink(false)">
+                                        <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                                    </button>
+                                    <label class="rte-btn rte-color-btn" title="لون النص">
+                                        <svg viewBox="0 0 24 24"><path d="M2 20h20v4H2zm4.74-3h2.73l1.12-3.17h5.82L17.53 17h2.73L14.55 3h-3.1L6.74 17zm5.84-11.4h.04l2.12 6.38H10.46l2.12-6.38z"/></svg>
+                                        <input type="color" (change)="execCmd('foreColor', $any($event).target.value)" />
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="rte-editor" contenteditable="true" dir="rtl"
+                                id="broadcastEditorEl"
+                                (focus)="onEditorFocus($event)"
+                                (input)="onBodyInput($event, broadcastDraft)"
+                                #broadcastEditor></div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>قناة الإرسال</label>
+                        <div class="channel-row">
+                            <label class="channel-opt" [class.active]="hasChannel(broadcastDraft.deliveryChannels, 1)">
+                                <input type="checkbox" [checked]="hasChannel(broadcastDraft.deliveryChannels, 1)" (change)="toggleChannel(broadcastDraft, 1)" />
+                                📧 بريد إلكتروني
+                            </label>
+                            <label class="channel-opt" [class.active]="hasChannel(broadcastDraft.deliveryChannels, 2)">
+                                <input type="checkbox" [checked]="hasChannel(broadcastDraft.deliveryChannels, 2)" (change)="toggleChannel(broadcastDraft, 2)" />
+                                💬 واتساب
+                            </label>
+                            <label class="channel-opt" [class.active]="hasChannel(broadcastDraft.deliveryChannels, 4)">
+                                <input type="checkbox" [checked]="hasChannel(broadcastDraft.deliveryChannels, 4)" (change)="toggleChannel(broadcastDraft, 4)" />
+                                📱 SMS
+                            </label>
+                        </div>
+                    </div>
+                    <div class="bp-actions">
+                        <button class="btn broadcast-btn" [disabled]="broadcastSending" (click)="sendBroadcast()">
+                            <ng-container *ngIf="!broadcastSending">📢 إرسال الآن للجميع</ng-container>
+                            <ng-container *ngIf="broadcastSending">جارٍ الإرسال...</ng-container>
+                        </button>
+                        <button class="btn ghost" (click)="closeBroadcast()">إلغاء</button>
+                    </div>
+                </div>
+            </div>
+
+            <h3>الرسائل المجدولة</h3>
+            <div *ngIf="!details.scheduledMessages?.length" class="empty">
+                لا توجد رسائل مضافة. ابدأ بإضافة أول رسالة مجدولة.
+            </div>
+
+            <div class="msg-list" *ngIf="details.scheduledMessages?.length">
+                <div class="msg-item" *ngFor="let m of details.scheduledMessages">
+                    <ng-container *ngIf="!m.__editing">
+                        <div class="m-head">
+                            <span class="m-order">#{{ m.order }}</span>
+                            <span class="m-subject">{{ m.subject }}</span>
+                            <span class="m-offset">{{ formatOffset(m.offsetMinutes) }}</span>
+                            <!-- عرض قنوات الإرسال -->
+                            <span class="m-channels">
+                                <span *ngIf="hasChannel(m.deliveryChannels, 1)" title="بريد">📧</span>
+                                <span *ngIf="hasChannel(m.deliveryChannels, 2)" title="واتساب">💬</span>
+                                <span *ngIf="hasChannel(m.deliveryChannels, 4)" title="SMS">📱</span>
+                            </span>
+                            <div class="m-actions">
+                                <button class="icon-btn" title="نقل لأعلى" (click)="moveMessage(m, -1)">▲</button>
+                                <button class="icon-btn" title="نقل لأسفل" (click)="moveMessage(m, 1)">▼</button>
+                                <button class="icon-btn" title="تعديل" (click)="startEdit(m)">✎</button>
+                                <button class="icon-btn danger" title="حذف" (click)="deleteMessage(m)">×</button>
+                            </div>
+                        </div>
+                        <div class="m-body" [innerHTML]="m.body"></div>
+                    </ng-container>
+
+                    <div class="msg-edit" *ngIf="m.__editing && m.__draft as d">
+                        <div class="form-group">
+                            <label>العنوان</label>
+                            <input type="text" [(ngModel)]="d.subject" [ngModelOptions]="{standalone:true}" />
+                        </div>
+                        <div class="form-group">
+                            <label>النص</label>
+                            <div class="rte-wrap">
+                                <div class="rte-toolbar">
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn" title="غامق" (click)="execCmd('bold')">
+                                            <svg viewBox="0 0 24 24"><path d="M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="مائل" (click)="execCmd('italic')">
+                                            <svg viewBox="0 0 24 24"><path d="M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="خط تحت" (click)="execCmd('underline')">
+                                            <svg viewBox="0 0 24 24"><path d="M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="خط في المنتصف" (click)="execCmd('strikeThrough')">
+                                            <svg viewBox="0 0 24 24"><path d="M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="rte-sep"></div>
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn rte-text" title="H1" (click)="execCmd('formatBlock','H1')">H1</button>
+                                        <button type="button" class="rte-btn rte-text" title="H2" (click)="execCmd('formatBlock','H2')">H2</button>
+                                        <button type="button" class="rte-btn rte-text" title="P" (click)="execCmd('formatBlock','P')">P</button>
+                                    </div>
+                                    <div class="rte-sep"></div>
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn" title="قائمة نقطية" (click)="execCmd('insertUnorderedList')">
+                                            <svg viewBox="0 0 24 24"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="قائمة مرقمة" (click)="execCmd('insertOrderedList')">
+                                            <svg viewBox="0 0 24 24"><path d="M2 17h2v.5H3v1h1v.5H2v1h3v-4H2v1zm1-9h1V4H2v1h1v3zm-1 3h1.8L2 13.1v.9h3v-1H3.2L5 10.9V10H2v1zm5-6v2h14V5H7zm0 14h14v-2H7v2zm0-6h14v-2H7v2z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="اقتباس" (click)="execCmd('formatBlock','BLOCKQUOTE')">
+                                            <svg viewBox="0 0 24 24"><path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="rte-sep"></div>
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn" title="محاذاة يمين" (click)="execCmd('justifyRight')">
+                                            <svg viewBox="0 0 24 24"><path d="M3 21h18v-2H3v2zm6-4h12v-2H9v2zm-6-4h18v-2H3v2zm6-4h12V7H9v2zM3 3v2h18V3H3z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="محاذاة وسط" (click)="execCmd('justifyCenter')">
+                                            <svg viewBox="0 0 24 24"><path d="M7 15v2h10v-2H7zm-4 6h18v-2H3v2zm0-8h18v-2H3v2zm4-6v2h10V7H7zM3 3v2h18V3H3z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="محاذاة يسار" (click)="execCmd('justifyLeft')">
+                                            <svg viewBox="0 0 24 24"><path d="M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="rte-sep"></div>
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn" title="إدراج رابط" (click)="insertLink(true)">
+                                            <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="إزالة تنسيق" (click)="execCmd('removeFormat')">
+                                            <svg viewBox="0 0 24 24"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zm-2 2.79V18h-3.21L12 20.79 9.21 18H6v-3.21L3.21 12 6 9.21V6h3.21L12 3.21 14.79 6H18v3.21L20.79 12 18 11.48z"/></svg>
+                                        </button>
+                                        <label class="rte-btn rte-color-btn" title="لون النص">
+                                            <svg viewBox="0 0 24 24"><path d="M2 20h20v4H2zm4.74-3h2.73l1.12-3.17h5.82L17.53 17h2.73L14.55 3h-3.1L6.74 17zm5.84-11.4h.04l2.12 6.38H10.46l2.12-6.38z"/></svg>
+                                            <input type="color" (change)="execCmd('foreColor', $any($event).target.value)" />
+                                        </label>
+                                        <label class="rte-btn rte-color-btn" title="لون الخلفية">
+                                            <svg viewBox="0 0 24 24"><path d="M16.56 8.94L7.62 0 6.21 1.41l2.38 2.38-5.15 5.15a1.49 1.49 0 0 0 0 2.12l5.5 5.5c.29.29.68.44 1.06.44s.77-.15 1.06-.44l5.5-5.5c.59-.58.59-1.53 0-2.12zM5.21 10L10 5.21 14.79 10H5.21zM19 11.5s-2 2.17-2 3.5c0 1.1.9 2 2 2s2-.9 2-2c0-1.33-2-3.5-2-3.5z"/></svg>
+                                            <input type="color" (change)="execCmd('hiliteColor', $any($event).target.value)" />
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="rte-editor" contenteditable="true" dir="rtl"
+                                    [attr.id]="'editEditor_' + m.id"
+                                    (focus)="onEditorFocus($event)"
+                                    (input)="onBodyInput($event, d)"
+                                    #editEditor></div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="form-group small">
+                                <label>أيام</label>
+                                <input type="number" min="0" [(ngModel)]="d.days" [ngModelOptions]="{standalone:true}" />
+                            </div>
+                            <div class="form-group small">
+                                <label>ساعات</label>
+                                <input type="number" min="0" max="23" [(ngModel)]="d.hours" [ngModelOptions]="{standalone:true}" />
+                            </div>
+                            <div class="form-group small">
+                                <label>دقائق</label>
+                                <input type="number" min="0" max="59" [(ngModel)]="d.minutes" [ngModelOptions]="{standalone:true}" />
+                            </div>
+                            <div class="form-group small">
+                                <label>الترتيب</label>
+                                <input type="number" min="0" [(ngModel)]="d.order" [ngModelOptions]="{standalone:true}" />
+                            </div>
+                        </div>
+                        <!-- قناة الإرسال في التعديل -->
+                        <div class="form-group">
+                            <label>قناة الإرسال</label>
+                            <div class="channel-row">
+                                <label class="channel-opt" [class.active]="hasChannel(d.deliveryChannels, 1)">
+                                    <input type="checkbox" [checked]="hasChannel(d.deliveryChannels, 1)"
+                                        (change)="toggleChannel(d, 1)" />
+                                    📧 بريد إلكتروني
+                                </label>
+                                <label class="channel-opt" [class.active]="hasChannel(d.deliveryChannels, 2)">
+                                    <input type="checkbox" [checked]="hasChannel(d.deliveryChannels, 2)"
+                                        (change)="toggleChannel(d, 2)" />
+                                    💬 واتساب
+                                </label>
+                                <label class="channel-opt" [class.active]="hasChannel(d.deliveryChannels, 4)">
+                                    <input type="checkbox" [checked]="hasChannel(d.deliveryChannels, 4)"
+                                        (change)="toggleChannel(d, 4)" />
+                                    📱 SMS
+                                </label>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button class="btn primary" (click)="saveEdit(m)">حفظ</button>
+                            <button class="btn ghost" (click)="cancelEdit(m)">إلغاء</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUBSCRIBERS TAB -->
+        <div class="card" *ngIf="activeTab === 'subscribers'">
+            <h3>المتقدمون لهذه الاستمارة ({{ registrations.length }})</h3>
+            <div *ngIf="!registrations.length" class="empty">لا يوجد متقدمون بعد.</div>
+            <div class="sub-list">
+                <div class="sub-item" *ngFor="let r of registrations">
+                    <!-- Right: subscriber info -->
+                    <div class="sub-main">
+                        <img [src]="r.userImage || 'images/default-profile.png'" alt="" />
+                        <div class="info">
+                            <div class="name">{{ r.userName || 'مستخدم' }}</div>
+                            <div class="email" *ngIf="r.userEmail">{{ r.userEmail }}</div>
+                            <div class="date">تاريخ التقديم: {{ r.redeemDate | date:'yyyy-MM-dd HH:mm' }}</div>
+                            <!-- Field Responses — view mode -->
+                            <ng-container *ngIf="editingRegistration?.id !== r.id">
+                                <div class="field-responses" *ngIf="r.fieldResponses?.length">
+                                    <div class="fr-item" *ngFor="let fr of r.fieldResponses">
+                                        <span class="fr-label">{{ fr.label }}:</span>
+                                        <span class="fr-value">{{ fr.value || '—' }}</span>
+                                    </div>
+                                </div>
+                                <button class="edit-reg-btn" (click)="startEditRegistration(r)">✎ تعديل</button>
+                                <button class="delete-reg-btn" (click)="deleteRegistration(r)">🗑 حذف</button>
+                            </ng-container>
+                            <!-- Field Responses — edit mode -->
+                            <ng-container *ngIf="editingRegistration?.id === r.id && editingRegistration">
+                                <div class="reg-edit-form">
+                                    <div class="fr-edit-item" *ngFor="let fr of editingRegistration.fieldResponses">
+                                        <label class="fr-edit-label">{{ fr.label }}</label>
+                                        <input class="fr-edit-input" type="text"
+                                            [(ngModel)]="editingRegistration.__drafts![fr.fieldId]"
+                                            [ngModelOptions]="{standalone:true}" />
+                                    </div>
+                                    <div class="reg-edit-actions">
+                                        <button class="btn-save-reg" (click)="saveRegistration()">حفظ</button>
+                                        <button class="btn-cancel-reg" (click)="cancelEditRegistration()">إلغاء</button>
+                                    </div>
+                                </div>
+                            </ng-container>
+                        </div>
+                    </div>
+
+                    <!-- Left: scheduled message deliveries -->
+                    <div class="sub-deliveries">
+                        <div class="sub-deliveries-header">الرسائل المجدولة</div>
+                        <div *ngIf="!r.deliveries?.length" class="sub-deliveries-empty">لا توجد رسائل</div>
+                        <div class="dl-item" *ngFor="let d of r.deliveries">
+                            <div class="dl-subject">{{ d.subject || 'رسالة' }}</div>
+                            <div class="dl-meta">
+                                <span class="dl-status" [ngClass]="'dl-' + (d.status === 2 ? 'sent' : d.status === 3 ? 'failed' : d.status === 4 ? 'cancelled' : 'pending')">
+                                    {{ deliveryStatusLabel(d.status) }}
+                                </span>
+                                <span class="dl-date">{{ d.scheduledFor | date:'yyyy-MM-dd HH:mm' }}</span>
+                            </div>
+                            <div class="dl-sent-at" *ngIf="d.sentAt">أُرسل: {{ d.sentAt | date:'yyyy-MM-dd HH:mm' }}</div>
+                            <div class="dl-failure" *ngIf="d.failureReason">{{ d.failureReason }}</div>
+                            <!-- Reschedule form -->
+                            <div class="dl-reschedule-form" *ngIf="d.__editMode">
+                                <input type="datetime-local" [(ngModel)]="d.__editDate" [ngModelOptions]="{standalone:true}" class="dl-date-input" />
+                                <div class="dl-reschedule-actions">
+                                    <button class="dl-save-btn" (click)="saveDelivery(d)">حفظ</button>
+                                    <button class="dl-cancel-btn" (click)="cancelEditDelivery(d)">إلغاء</button>
+                                </div>
+                            </div>
+                            <div class="dl-actions" *ngIf="!d.__editMode">
+                                <button class="dl-edit-btn" (click)="startEditDelivery(d)" title="إعادة جدولة">✎</button>
+                                <button class="dl-delete-btn" (click)="deleteDelivery(r, d)" title="حذف">🗑</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LANDING PAGE BUILDER TAB -->
+        <div class="landing-builder" *ngIf="activeTab === 'landing'">
+
+            <!-- ── Section: Add New Block ─────────────────────────── -->
+            <div class="lb-add-section" #addBlockSection>
+                <div class="lb-section-header">
+                    <span class="lb-section-icon">✦</span>
+                    <div>
+                        <h4>إضافة بلوك جديد</h4>
+                        <p>اختر نوع البلوك ثم أدخل محتواه</p>
+                    </div>
+                    <button class="lb-jump-btn" type="button" (click)="scrollToBlockList()"
+                            *ngIf="details.landingBlocks.length > 0" title="الانتقال للقائمة">
+                        ▼ عرض البلوكات
+                    </button>
+                </div>
+
+                <!-- Type picker -->
+                <div class="lb-type-grid">
+                    <button *ngFor="let t of landingBlockTypes"
+                        class="lb-type-tile"
+                        [class.active]="newBlock.blockType == t"
+                        (click)="onNewBlockTypeChange(+t)"
+                        type="button">
+                        <span class="lb-tile-icon">{{ blockTypeIcon(+t) }}</span>
+                        <span class="lb-tile-name">{{ landingBlockLabel(+t) }}</span>
+                    </button>
+                </div>
+
+                <!-- Block description hint -->
+                <div class="lb-block-hint" *ngIf="newBlock.blockType">
+                    <span class="lb-hint-icon">{{ blockTypeIcon(newBlock.blockType) }}</span>
+                    <div>
+                        <strong>{{ landingBlockLabel(newBlock.blockType) }}:</strong>
+                        <span> {{ blockTypeDescription(newBlock.blockType) }}</span>
+                    </div>
+                </div>
+
+                <!-- Dynamic fields -->
+                <div class="lb-fields">
+                    <div class="lb-field" *ngIf="needsContent(newBlock.blockType)">
+                        <label>{{ contentLabel(newBlock.blockType) }}</label>
+
+                        <!-- Rich Text Editor for Heading and Text blocks -->
+                        <ng-container *ngIf="newBlock.blockType == LandingBlockType.Heading || newBlock.blockType == LandingBlockType.Text">
+                            <div class="rte-wrap">
+                                <div class="rte-toolbar">
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn" title="غامق" (click)="execCmd('bold')">
+                                            <svg viewBox="0 0 24 24"><path d="M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="مائل" (click)="execCmd('italic')">
+                                            <svg viewBox="0 0 24 24"><path d="M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="خط تحت" (click)="execCmd('underline')">
+                                            <svg viewBox="0 0 24 24"><path d="M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="خط وسط" (click)="execCmd('strikeThrough')">
+                                            <svg viewBox="0 0 24 24"><path d="M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="rte-sep"></div>
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn rte-text" title="H1" (click)="execCmd('formatBlock','H1')">H1</button>
+                                        <button type="button" class="rte-btn rte-text" title="H2" (click)="execCmd('formatBlock','H2')">H2</button>
+                                        <button type="button" class="rte-btn rte-text" title="نص عادي" (click)="execCmd('formatBlock','P')">P</button>
+                                    </div>
+                                    <div class="rte-sep"></div>
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn" title="قائمة نقطية" (click)="execCmd('insertUnorderedList')">
+                                            <svg viewBox="0 0 24 24"><path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="قائمة مرقمة" (click)="execCmd('insertOrderedList')">
+                                            <svg viewBox="0 0 24 24"><path d="M2 17h2v.5H3v1h1v.5H2v1h3v-4H2v1zm1-9h1V4H2v1h1v3zm-1 3h1.8L2 13.1v.9h3v-1H3.2L5 10.9V10H2v1zm5-6v2h14V5H7zm0 14h14v-2H7v2zm0-6h14v-2H7v2z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="اقتباس" (click)="execCmd('formatBlock','BLOCKQUOTE')">
+                                            <svg viewBox="0 0 24 24"><path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="rte-sep"></div>
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn" title="يمين" (click)="execCmd('justifyRight')">
+                                            <svg viewBox="0 0 24 24"><path d="M3 21h18v-2H3v2zm6-4h12v-2H9v2zm-6-4h18v-2H3v2zm6-4h12V7H9v2zM3 3v2h18V3H3z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="وسط" (click)="execCmd('justifyCenter')">
+                                            <svg viewBox="0 0 24 24"><path d="M7 15v2h10v-2H7zm-4 6h18v-2H3v2zm0-8h18v-2H3v2zm4-6v2h10V7H7zM3 3v2h18V3H3z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="يسار" (click)="execCmd('justifyLeft')">
+                                            <svg viewBox="0 0 24 24"><path d="M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="rte-sep"></div>
+                                    <div class="rte-group">
+                                        <button type="button" class="rte-btn" title="رابط" (click)="insertLink(false)">
+                                            <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                                        </button>
+                                        <button type="button" class="rte-btn" title="إزالة تنسيق" (click)="execCmd('removeFormat')">
+                                            <svg viewBox="0 0 24 24"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zm-2 2.79V18h-3.21L12 20.79 9.21 18H6v-3.21L3.21 12 6 9.21V6h3.21L12 3.21 14.79 6H18v3.21L20.79 12 18 11.48z"/></svg>
+                                        </button>
+                                        <label class="rte-btn rte-color-btn" title="لون النص">
+                                            <svg viewBox="0 0 24 24"><path d="M2 20h20v4H2zm4.74-3h2.73l1.12-3.17h5.82L17.53 17h2.73L14.55 3h-3.1L6.74 17zm5.84-11.4h.04l2.12 6.38H10.46l2.12-6.38z"/></svg>
+                                            <input type="color" (change)="execCmd('foreColor', $any($event).target.value)" />
+                                        </label>
+                                        <label class="rte-btn rte-color-btn" title="لون الخلفية">
+                                            <svg viewBox="0 0 24 24"><path d="M16.56 8.94L7.62 0 6.21 1.41l2.38 2.38-5.15 5.15a1.49 1.49 0 0 0 0 2.12l5.5 5.5c.29.29.68.44 1.06.44s.77-.15 1.06-.44l5.5-5.5c.59-.58.59-1.53 0-2.12zM5.21 10L10 5.21 14.79 10H5.21zM19 11.5s-2 2.17-2 3.5c0 1.1.9 2 2 2s2-.9 2-2c0-1.33-2-3.5-2-3.5z"/></svg>
+                                            <input type="color" (change)="execCmd('hiliteColor', $any($event).target.value)" />
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="rte-editor" contenteditable="true" dir="rtl"
+                                    (focus)="onEditorFocus($event)"
+                                    (input)="onLbContentInput($event)"
+                                    #lbNewEditor></div>
+                            </div>
+                        </ng-container>
+
+                        <!-- Simple textarea for other block types -->
+                        <ng-container *ngIf="newBlock.blockType != LandingBlockType.Heading && newBlock.blockType != LandingBlockType.Text">
+                            <textarea [(ngModel)]="newBlock.content" [ngModelOptions]="{standalone:true}"
+                                rows="3" placeholder="اكتب النص هنا..."></textarea>
+                        </ng-container>
+                    </div>
+
+                    <!-- Text color: Heading and Text blocks only -->
+                    <div class="lb-field lb-field-color" *ngIf="newBlock.blockType == LandingBlockType.Heading || newBlock.blockType == LandingBlockType.Text">
+                        <label>لون النص</label>
+                        <div class="lb-color-picker-pro">
+                            <div class="lb-color-swatches">
+                                <button type="button" *ngFor="let c of textColorPresets" class="lb-color-swatch"
+                                    [style.background]="c"
+                                    [class.active]="newBlock.textColor === c"
+                                    (click)="newBlock.textColor = c" [title]="c"></button>
+                            </div>
+                            <div class="lb-color-tools">
+                                <label class="lb-color-custom-btn" title="لون مخصص">
+                                    <input type="color" [(ngModel)]="newBlock.textColor" [ngModelOptions]="{standalone:true}" />
+                                    <span>🎨 مخصص</span>
+                                </label>
+                                <button type="button" class="lb-color-clear-btn" (click)="newBlock.textColor = ''" *ngIf="newBlock.textColor" title="إزالة اللون">✕ إزالة</button>
+                                <div class="lb-color-selected-swatch" *ngIf="newBlock.textColor" [style.background]="newBlock.textColor" [title]="newBlock.textColor"></div>
+                            </div>
+                        </div>
+                        <!-- Live preview -->
+                        <div class="lb-text-live-preview" *ngIf="newBlock.content">
+                            <span class="lb-preview-tag">معاينة</span>
+                            <span [style.color]="newBlock.textColor || '#111827'"
+                                  [style.font-weight]="newBlock.blockType == LandingBlockType.Heading ? '700' : '400'"
+                                  [style.font-size]="newBlock.blockType == LandingBlockType.Heading ? '1.25rem' : '1rem'">{{ newBlock.content }}</span>
+                        </div>
+                    </div>
+                    <div class="lb-field" *ngIf="needsSecondaryContent(newBlock.blockType)">
+                        <label>{{ secondaryContentLabel(newBlock.blockType) }}</label>
+                        <input type="text" [(ngModel)]="newBlock.secondaryContent" [ngModelOptions]="{standalone:true}"
+                            placeholder="..." />
+                    </div>
+
+                    <!-- Optional annotation marker (arrow / emoji) -->
+                    <div class="lb-field">
+                        <label>إشارة توجيه (اختياري) - سهم/إيموجي</label>
+                        <input type="text" [(ngModel)]="newBlock.annotationEmoji" [ngModelOptions]="{standalone:true}"
+                               placeholder="مثال: 👇 أو ➡️" maxlength="8" />
+                    </div>
+                    <div class="lb-field">
+                        <label>نص الإشارة (اختياري)</label>
+                        <input type="text" [(ngModel)]="newBlock.annotationText" [ngModelOptions]="{standalone:true}"
+                               placeholder="مثال: سجّل بياناتك هنا" />
+                    </div>
+                    <div class="lb-field">
+                        <label>معرّف الجزء المُشار إليه (اختياري)</label>
+                        <input type="text" [(ngModel)]="newBlock.annotationTarget" [ngModelOptions]="{standalone:true}"
+                               placeholder="مثال: form-start" />
+                    </div>
+
+                    <!-- Hero background image URL -->
+                    <div class="lb-field" *ngIf="needsHeroMedia(newBlock.blockType)">
+                        <label>صورة الخلفية (اختياري)</label>
+                        <input type="url" [(ngModel)]="newBlock.mediaUrl" [ngModelOptions]="{standalone:true}"
+                            placeholder="https://..." />
+                    </div>
+
+                    <!-- ── Countdown: target date ────────────────── -->
+                    <div class="lb-field" *ngIf="needsCountdown(newBlock.blockType)">
+                        <label>التاريخ المستهدف</label>
+                        <input type="datetime-local" [(ngModel)]="newBlock.targetDate" [ngModelOptions]="{standalone:true}" />
+                    </div>
+
+                    <!-- ── Hero CTA button ───────────────────────── -->
+                    <ng-container *ngIf="needsHeroCta(newBlock.blockType)">
+                        <div class="lb-field">
+                            <label>نص زر الدعوة للإجراء (CTA) — اختياري</label>
+                            <input type="text" [(ngModel)]="newBlock.items[0].title" [ngModelOptions]="{standalone:true}"
+                                placeholder="مثال: سجل الآن" />
+                        </div>
+                        <div class="lb-field">
+                            <label>رابط زر CTA</label>
+                            <input type="url" [(ngModel)]="newBlock.items[0].url" [ngModelOptions]="{standalone:true}"
+                                placeholder="https://..." />
+                        </div>
+                    </ng-container>
+
+                    <!-- ── Items repeater (Features, Testimonials, FAQ, Stats, Gallery, Checklist) ── -->
+                    <ng-container *ngIf="needsItems(newBlock.blockType)">
+                        <div class="lb-items-header">
+                            <label>العناصر</label>
+                            <button type="button" class="lb-add-item-btn" (click)="addItem(newBlock.items, newBlock.blockType)">+ إضافة عنصر</button>
+                        </div>
+                        <div class="lb-item-card" *ngFor="let item of newBlock.items; let ii = index">
+                            <div class="lb-item-card-header">
+                                <span>عنصر {{ ii + 1 }}</span>
+                                <button type="button" class="lb-remove-item-btn" (click)="removeItem(newBlock.items, ii)">✕</button>
+                            </div>
+                            <!-- Features: icon, title, text -->
+                            <ng-container *ngIf="newBlock.blockType == LandingBlockType.Features">
+                                <input type="text" [(ngModel)]="item.icon" [ngModelOptions]="{standalone:true}" placeholder="الأيقونة (رمز تعبيري)" />
+                                <input type="text" [(ngModel)]="item.title" [ngModelOptions]="{standalone:true}" placeholder="العنوان" />
+                                <textarea [(ngModel)]="item.text" [ngModelOptions]="{standalone:true}" rows="2" placeholder="الوصف"></textarea>
+                            </ng-container>
+                            <!-- Testimonials: name, role, text, rating -->
+                            <ng-container *ngIf="newBlock.blockType == LandingBlockType.Testimonials">
+                                <input type="text" [(ngModel)]="item.name" [ngModelOptions]="{standalone:true}" placeholder="الاسم" />
+                                <input type="text" [(ngModel)]="item.role" [ngModelOptions]="{standalone:true}" placeholder="المنصب / الدور" />
+                                <textarea [(ngModel)]="item.text" [ngModelOptions]="{standalone:true}" rows="2" placeholder="رأيه / تجربته"></textarea>
+                                <input type="number" [(ngModel)]="item.rating" [ngModelOptions]="{standalone:true}" placeholder="التقييم (1-5)" min="1" max="5" />
+                            </ng-container>
+                            <!-- FAQ: q, a -->
+                            <ng-container *ngIf="newBlock.blockType == LandingBlockType.FAQ">
+                                <input type="text" [(ngModel)]="item.q" [ngModelOptions]="{standalone:true}" placeholder="السؤال" />
+                                <textarea [(ngModel)]="item.a" [ngModelOptions]="{standalone:true}" rows="2" placeholder="الجواب"></textarea>
+                            </ng-container>
+                            <!-- Stats: icon, number, label -->
+                            <ng-container *ngIf="newBlock.blockType == LandingBlockType.Stats">
+                                <input type="text" [(ngModel)]="item.icon" [ngModelOptions]="{standalone:true}" placeholder="الأيقونة (رمز تعبيري)" />
+                                <input type="text" [(ngModel)]="item.number" [ngModelOptions]="{standalone:true}" placeholder="الرقم (مثال: 500+)" />
+                                <input type="text" [(ngModel)]="item.label" [ngModelOptions]="{standalone:true}" placeholder="التسمية (مثال: طالب مسجل)" />
+                            </ng-container>
+                            <!-- Gallery: url -->
+                            <ng-container *ngIf="newBlock.blockType == LandingBlockType.Gallery">
+                                <input type="url" [(ngModel)]="item.url" [ngModelOptions]="{standalone:true}" placeholder="رابط الصورة https://..." />
+                            </ng-container>
+                            <!-- Checklist: text, checked -->
+                            <ng-container *ngIf="newBlock.blockType == LandingBlockType.Checklist">
+                                <input type="text" [(ngModel)]="item.text" [ngModelOptions]="{standalone:true}" placeholder="نص البند" />
+                                <label class="lb-check-label">
+                                    <input type="checkbox" [(ngModel)]="item.checked" [ngModelOptions]="{standalone:true}" />
+                                    مكتمل
+                                </label>
+                            </ng-container>
+                        </div>
+                    </ng-container>
+
+                    <!-- Media field: URL or Upload toggle -->
+                    <div class="lb-field" *ngIf="needsMedia(newBlock.blockType)">
+                        <div class="lb-media-toggle">
+                            <button class="lb-toggle-btn" [class.active]="!newBlockUploadMode"
+                                (click)="newBlockUploadMode = false; newBlock.mediaUrl = ''" type="button">
+                                🔗 رابط URL
+                            </button>
+                            <button class="lb-toggle-btn" [class.active]="newBlockUploadMode"
+                                (click)="newBlockUploadMode = true; newBlock.mediaUrl = ''" type="button">
+                                📤 رفع من الجهاز
+                            </button>
+                        </div>
+
+                        <!-- URL mode -->
+                        <ng-container *ngIf="!newBlockUploadMode">
+                            <label>{{ newBlock.blockType == LandingBlockType.Image ? 'رابط الصورة' : newBlock.blockType == LandingBlockType.File ? 'رابط الملف' : 'رابط الفيديو (YouTube)' }}</label>
+                            <input type="url" [(ngModel)]="newBlock.mediaUrl" [ngModelOptions]="{standalone:true}"
+                                placeholder="https://..." />
+                        </ng-container>
+
+                        <!-- Upload mode -->
+                        <ng-container *ngIf="newBlockUploadMode">
+                            <label>{{ newBlock.blockType == LandingBlockType.Image ? 'اختر صورة' : newBlock.blockType == LandingBlockType.File ? 'اختر ملف (PDF ، Word ، Excel...)' : 'اختر فيديو' }}</label>
+
+                            <!-- Image preview (shows immediately when file is selected) -->
+                            <div class="lb-img-preview" *ngIf="newBlock.mediaUrl && newBlock.blockType == LandingBlockType.Image">
+                                <img [src]="newBlock.mediaUrl" alt="معاينة الصورة" />
+                                <!-- uploading overlay -->
+                                <div class="lb-img-uploading" *ngIf="newBlockUploading">
+                                    <span class="lb-upload-spinner"></span>
+                                    <span>جارٍ الرفع...</span>
+                                </div>
+                                <button class="lb-img-change" type="button" *ngIf="!newBlockUploading"
+                                    (click)="newBlock.mediaUrl = ''">&#x1f504; تغيير الصورة</button>
+                            </div>
+
+                            <div class="lb-upload-area" *ngIf="!newBlock.mediaUrl || newBlock.blockType != LandingBlockType.Image" [class.uploading]="newBlockUploading">
+                                <ng-container *ngIf="!newBlockUploading">
+                                    <span class="lb-upload-icon">{{ newBlock.blockType == LandingBlockType.Image ? '🖼️' : newBlock.blockType == LandingBlockType.File ? '📎' : '▶️' }}</span>
+                                    <span class="lb-upload-hint" *ngIf="!newBlock.mediaUrl">اضغط لاختيار ملف</span>
+                                    <span class="lb-upload-size-hint" *ngIf="!newBlock.mediaUrl && newBlock.blockType == LandingBlockType.Video">الحد الأقصى {{ MAX_MEDIA_MB }} ميغابايت</span>
+                                    <span class="lb-upload-done" *ngIf="newBlock.mediaUrl">✅ تم الرفع بنجاح</span>
+                                    <input type="file"
+                                        [accept]="getFileAccept(newBlock.blockType)"
+                                        (change)="onNewBlockFileChange($event)" />
+                                </ng-container>
+                                <ng-container *ngIf="newBlockUploading">
+                                    <span class="lb-upload-spinner"></span>
+                                    <span>جارٍ الرفع...</span>
+                                </ng-container>
+                            </div>
+                        </ng-container>
+                    </div>
+
+                    <ng-container *ngIf="newBlock.blockType == LandingBlockType.Button">
+                        <div class="lb-field">
+                            <label>رابط الزر</label>
+                            <input type="url" [(ngModel)]="newBlock.secondaryContent" [ngModelOptions]="{standalone:true}"
+                                placeholder="https://..." />
+                        </div>
+                        <div class="lb-btn-style-row">
+                            <div class="lb-field" style="flex:1">
+                                <label>نمط الزر</label>
+                                <div class="lb-btn-style-picker">
+                                    <button type="button" class="lb-btn-preview filled"
+                                        [class.lb-btn-style-active]="newBlock.buttonStyle === 'filled'"
+                                        (click)="newBlock.buttonStyle = 'filled'">مملوء</button>
+                                    <button type="button" class="lb-btn-preview outlined"
+                                        [class.lb-btn-style-active]="newBlock.buttonStyle === 'outlined'"
+                                        (click)="newBlock.buttonStyle = 'outlined'">إطار</button>
+                                    <button type="button" class="lb-btn-preview rounded"
+                                        [class.lb-btn-style-active]="newBlock.buttonStyle === 'rounded'"
+                                        (click)="newBlock.buttonStyle = 'rounded'">مدوّر</button>
+                                </div>
+                            </div>
+                            <div class="lb-field lb-field-color">
+                                <label>لون الزر</label>
+                                <div class="lb-color-row">
+                                    <button type="button" *ngFor="let c of btnColorPresets" class="lb-color-dot"
+                                        [style.background]="c"
+                                        [class.lb-color-dot-active]="newBlock.buttonColor === c"
+                                        (click)="newBlock.buttonColor = c" [title]="c"></button>
+                                    <label class="lb-color-custom" title="لون مخصص">
+                                        <input type="color" [(ngModel)]="newBlock.buttonColor" [ngModelOptions]="{standalone:true}" />
+                                        🎨
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- معاينة الزر -->
+                        <div class="lb-btn-live-preview" *ngIf="newBlock.content">
+                            <span class="lb-btn-preview-label">معاينة:</span>
+                            <a class="lb-btn-live"
+                               [class.lb-btn-filled]="newBlock.buttonStyle !== 'outlined'"
+                               [class.lb-btn-outlined]="newBlock.buttonStyle === 'outlined'"
+                               [class.lb-btn-rounded]="newBlock.buttonStyle === 'rounded'"
+                               [style.--btn-color]="newBlock.buttonColor || '#6366f1'"
+                               href="javascript:void(0)">{{ newBlock.content }}</a>
+                        </div>
+                    </ng-container>
+                </div>
+
+                <button class="lb-add-btn" (click)="addLandingBlock()">
+                    <span class="lb-add-plus">+</span> إضافة البلوك
+                </button>
+            </div>
+
+            <!-- ── Section: Blocks List ───────────────────────────── -->
+            <div class="lb-list-section" #blockListSection>
+                <div class="lb-list-header">
+                    <span class="lb-section-icon">◈</span>
+                    <div>
+                        <h4>البلوكات المضافة</h4>
+                        <p>{{ details.landingBlocks.length > 0 ? (details.landingBlocks.length + ' بلوك — تظهر للزائر بالترتيب أدناه') : 'لم تُضف بلوكات بعد' }}</p>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <button class="lb-jump-btn" type="button" (click)="scrollToAddForm()" title="العودة للإضافة">▲ إضافة بلوك</button>
+                        <button class="lb-preview-btn" type="button" (click)="previewSharePage()" title="عرض صفحة الهبوط">
+                            👁 عرض صفحة الهبوط
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Empty state -->
+                <div class="lb-empty" *ngIf="!details.landingBlocks.length">
+                    <div class="lb-empty-icon">🏗️</div>
+                    <p>أضف أول بلوك من القسم أعلاه</p>
+                </div>
+
+                <!-- Block cards -->
+                <div class="lb-cards" *ngIf="details.landingBlocks.length">
+                    <div class="lb-card" *ngFor="let b of details.landingBlocks; let i = index"
+                        [id]="'lb-card-' + b.id"
+                        [class.lb-card-new-highlight]="b.id === lastAddedBlockId"
+                        [attr.data-btype]="b.blockType">
+
+                        <!-- VIEW MODE -->
+                        <ng-container *ngIf="!b.__editing">
+                            <div class="lb-card-accent"></div>
+                            <div class="lb-card-icon-col">
+                                <span class="lb-block-icon-badge">{{ blockTypeIcon(b.blockType) }}</span>
+                            </div>
+                            <div class="lb-card-body">
+                                <span class="lb-card-type">{{ landingBlockLabel(b.blockType) }}</span>
+                                <span class="lb-card-preview" *ngIf="b.content">{{ b.content | slice:0:80 }}{{ b.content.length > 80 ? '…' : '' }}</span>
+                                <span class="lb-card-url" *ngIf="b.mediaUrl">🔗 {{ b.mediaUrl | slice:0:50 }}</span>
+                            </div>
+                            <div class="lb-card-controls">
+                                <!-- Order badge + arrows -->
+                                <div class="lb-order-group">
+                                    <button class="lb-ord-arrow up" (click)="moveLandingBlock(b, -1)" [disabled]="i === 0" title="لأعلى">
+                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2L1 8h10L6 2z" fill="currentColor"/></svg>
+                                    </button>
+                                    <span class="lb-ord-badge">{{ i + 1 }}</span>
+                                    <button class="lb-ord-arrow down" (click)="moveLandingBlock(b, 1)" [disabled]="i === details.landingBlocks.length - 1" title="لأسفل">
+                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 10L1 4h10L6 10z" fill="currentColor"/></svg>
+                                    </button>
+                                </div>
+                                <!-- Action buttons -->
+                                <div class="lb-action-group">
+                                    <button class="lb-act-btn edit" (click)="startEditBlock(b)" title="تعديل">
+                                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M14.85 2.85a2 2 0 012.83 2.83L6.5 16.85 2 18l1.15-4.5L14.85 2.85z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        تعديل
+                                    </button>
+                                    <button class="lb-act-btn del" (click)="deleteLandingBlock(b)" title="حذف">
+                                        <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M3 6h14M8 6V4h4v2M5 6l1 11h8l1-11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </ng-container>
+
+                        <!-- EDIT MODE -->
+                        <ng-container *ngIf="b.__editing && b.__draft">
+                            <div class="lb-edit-wrap">
+                                <div class="lb-edit-heading">
+                                    <span>{{ blockTypeIcon(b.blockType) }}</span>
+                                    <span>تعديل: {{ landingBlockLabel(b.blockType) }}</span>
+                                    <button class="lb-edit-close" (click)="cancelEditBlock(b)">✕</button>
+                                </div>
+                                <div class="lb-fields">
+                                    <div class="lb-field" *ngIf="needsContent(b.blockType)">
+                                        <label>{{ contentLabel(b.blockType) }}</label>
+                                        <textarea [(ngModel)]="b.__draft.content" [ngModelOptions]="{standalone:true}" rows="3"></textarea>
+                                    </div>
+
+                                    <!-- Text color: Heading and Text blocks only -->
+                                    <div class="lb-field lb-field-color" *ngIf="b.blockType == LandingBlockType.Heading || b.blockType == LandingBlockType.Text">
+                                        <label>لون النص</label>
+                                        <div class="lb-color-picker-pro">
+                                            <div class="lb-color-swatches">
+                                                <button type="button" *ngFor="let c of textColorPresets" class="lb-color-swatch"
+                                                    [style.background]="c"
+                                                    [class.active]="b.__draft.textColor === c"
+                                                    (click)="b.__draft.textColor = c" [title]="c"></button>
+                                            </div>
+                                            <div class="lb-color-tools">
+                                                <label class="lb-color-custom-btn" title="لون مخصص">
+                                                    <input type="color" [(ngModel)]="b.__draft.textColor" [ngModelOptions]="{standalone:true}" />
+                                                    <span>🎨 مخصص</span>
+                                                </label>
+                                                <button type="button" class="lb-color-clear-btn" (click)="b.__draft.textColor = ''" *ngIf="b.__draft.textColor" title="إزالة اللون">✕ إزالة</button>
+                                                <div class="lb-color-selected-swatch" *ngIf="b.__draft.textColor" [style.background]="b.__draft.textColor" [title]="b.__draft.textColor"></div>
+                                            </div>
+                                        </div>
+                                        <!-- Live preview -->
+                                        <div class="lb-text-live-preview" *ngIf="b.__draft.content">
+                                            <span class="lb-preview-tag">معاينة</span>
+                                            <span [style.color]="b.__draft.textColor || '#111827'"
+                                                  [style.font-weight]="b.blockType == LandingBlockType.Heading ? '700' : '400'"
+                                                  [style.font-size]="b.blockType == LandingBlockType.Heading ? '1.25rem' : '1rem'">{{ b.__draft.content }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="lb-field" *ngIf="needsSecondaryContent(b.blockType)">
+                                        <label>{{ secondaryContentLabel(b.blockType) }}</label>
+                                        <input type="text" [(ngModel)]="b.__draft.secondaryContent" [ngModelOptions]="{standalone:true}" />
+                                    </div>
+
+                                    <div class="lb-field">
+                                        <label>إشارة توجيه (اختياري) - سهم/إيموجي</label>
+                                        <input type="text" [(ngModel)]="b.__draft.annotationEmoji" [ngModelOptions]="{standalone:true}"
+                                               placeholder="مثال: 👇 أو ➡️" maxlength="8" />
+                                    </div>
+                                    <div class="lb-field">
+                                        <label>نص الإشارة (اختياري)</label>
+                                        <input type="text" [(ngModel)]="b.__draft.annotationText" [ngModelOptions]="{standalone:true}"
+                                               placeholder="مثال: سجّل بياناتك هنا" />
+                                    </div>
+                                    <div class="lb-field">
+                                        <label>معرّف الجزء المُشار إليه (اختياري)</label>
+                                        <input type="text" [(ngModel)]="b.__draft.annotationTarget" [ngModelOptions]="{standalone:true}"
+                                               placeholder="مثال: form-start" />
+                                    </div>
+
+                                    <!-- Hero background image URL -->
+                                    <div class="lb-field" *ngIf="needsHeroMedia(b.blockType)">
+                                        <label>صورة الخلفية (اختياري)</label>
+                                        <input type="url" [(ngModel)]="b.__draft.mediaUrl" [ngModelOptions]="{standalone:true}" placeholder="https://..." />
+                                    </div>
+
+                                    <!-- ── Countdown: target date ── -->
+                                    <div class="lb-field" *ngIf="needsCountdown(b.blockType)">
+                                        <label>التاريخ المستهدف</label>
+                                        <input type="datetime-local" [(ngModel)]="b.__draft.targetDate" [ngModelOptions]="{standalone:true}" />
+                                    </div>
+
+                                    <!-- ── Hero CTA button ── -->
+                                    <ng-container *ngIf="needsHeroCta(b.blockType)">
+                                        <div class="lb-field">
+                                            <label>نص زر الدعوة للإجراء (CTA) — اختياري</label>
+                                            <input type="text" [(ngModel)]="b.__draft.items[0].title" [ngModelOptions]="{standalone:true}" placeholder="مثال: سجل الآن" />
+                                        </div>
+                                        <div class="lb-field">
+                                            <label>رابط زر CTA</label>
+                                            <input type="url" [(ngModel)]="b.__draft.items[0].url" [ngModelOptions]="{standalone:true}" placeholder="https://..." />
+                                        </div>
+                                    </ng-container>
+
+                                    <!-- ── Items repeater ── -->
+                                    <ng-container *ngIf="needsItems(b.blockType)">
+                                        <div class="lb-items-header">
+                                            <label>العناصر</label>
+                                            <button type="button" class="lb-add-item-btn" (click)="addItem(b.__draft.items, b.blockType)">+ إضافة عنصر</button>
+                                        </div>
+                                        <div class="lb-item-card" *ngFor="let item of b.__draft.items; let ii = index">
+                                            <div class="lb-item-card-header">
+                                                <span>عنصر {{ ii + 1 }}</span>
+                                                <button type="button" class="lb-remove-item-btn" (click)="removeItem(b.__draft.items, ii)">✕</button>
+                                            </div>
+                                            <ng-container *ngIf="b.blockType == LandingBlockType.Features">
+                                                <input type="text" [(ngModel)]="item.icon" [ngModelOptions]="{standalone:true}" placeholder="الأيقونة" />
+                                                <input type="text" [(ngModel)]="item.title" [ngModelOptions]="{standalone:true}" placeholder="العنوان" />
+                                                <textarea [(ngModel)]="item.text" [ngModelOptions]="{standalone:true}" rows="2" placeholder="الوصف"></textarea>
+                                            </ng-container>
+                                            <ng-container *ngIf="b.blockType == LandingBlockType.Testimonials">
+                                                <input type="text" [(ngModel)]="item.name" [ngModelOptions]="{standalone:true}" placeholder="الاسم" />
+                                                <input type="text" [(ngModel)]="item.role" [ngModelOptions]="{standalone:true}" placeholder="المنصب / الدور" />
+                                                <textarea [(ngModel)]="item.text" [ngModelOptions]="{standalone:true}" rows="2" placeholder="رأيه / تجربته"></textarea>
+                                                <input type="number" [(ngModel)]="item.rating" [ngModelOptions]="{standalone:true}" placeholder="التقييم (1-5)" min="1" max="5" />
+                                            </ng-container>
+                                            <ng-container *ngIf="b.blockType == LandingBlockType.FAQ">
+                                                <input type="text" [(ngModel)]="item.q" [ngModelOptions]="{standalone:true}" placeholder="السؤال" />
+                                                <textarea [(ngModel)]="item.a" [ngModelOptions]="{standalone:true}" rows="2" placeholder="الجواب"></textarea>
+                                            </ng-container>
+                                            <ng-container *ngIf="b.blockType == LandingBlockType.Stats">
+                                                <input type="text" [(ngModel)]="item.icon" [ngModelOptions]="{standalone:true}" placeholder="الأيقونة" />
+                                                <input type="text" [(ngModel)]="item.number" [ngModelOptions]="{standalone:true}" placeholder="الرقم (مثال: 500+)" />
+                                                <input type="text" [(ngModel)]="item.label" [ngModelOptions]="{standalone:true}" placeholder="التسمية" />
+                                            </ng-container>
+                                            <ng-container *ngIf="b.blockType == LandingBlockType.Gallery">
+                                                <input type="url" [(ngModel)]="item.url" [ngModelOptions]="{standalone:true}" placeholder="رابط الصورة https://..." />
+                                            </ng-container>
+                                            <ng-container *ngIf="b.blockType == LandingBlockType.Checklist">
+                                                <input type="text" [(ngModel)]="item.text" [ngModelOptions]="{standalone:true}" placeholder="نص البند" />
+                                                <label class="lb-check-label">
+                                                    <input type="checkbox" [(ngModel)]="item.checked" [ngModelOptions]="{standalone:true}" />
+                                                    مكتمل
+                                                </label>
+                                            </ng-container>
+                                        </div>
+                                    </ng-container>
+
+                                    <!-- Media field: URL or Upload toggle -->
+                                    <div class="lb-field" *ngIf="needsMedia(b.blockType)">
+                                        <div class="lb-media-toggle">
+                                            <button class="lb-toggle-btn" [class.active]="!editUploadMode[b.id]"
+                                                (click)="editUploadMode[b.id] = false" type="button">🔗 رابط URL</button>
+                                            <button class="lb-toggle-btn" [class.active]="editUploadMode[b.id]"
+                                                (click)="editUploadMode[b.id] = true" type="button">📤 رفع من الجهاز</button>
+                                        </div>
+
+                                        <ng-container *ngIf="!editUploadMode[b.id]">
+                                            <label>{{ b.blockType == LandingBlockType.Image ? 'رابط الصورة' : b.blockType == LandingBlockType.File ? 'رابط الملف' : 'رابط الفيديو' }}</label>
+                                            <input type="url" [(ngModel)]="b.__draft.mediaUrl" [ngModelOptions]="{standalone:true}" />
+                                        </ng-container>
+
+                                        <ng-container *ngIf="editUploadMode[b.id]">
+                                            <label>{{ b.blockType == LandingBlockType.Image ? 'اختر صورة' : b.blockType == LandingBlockType.File ? 'اختر ملف (PDF ، Word ، Excel...)' : 'اختر فيديو' }}</label>
+
+                                            <div class="lb-img-preview" *ngIf="b.__draft.mediaUrl && b.blockType == LandingBlockType.Image">
+                                                <img [src]="b.__draft.mediaUrl" alt="معاينة الصورة" />
+                                                <div class="lb-img-uploading" *ngIf="editUploading[b.id]">
+                                                    <span class="lb-upload-spinner"></span>
+                                                    <span>جارٍ الرفع...</span>
+                                                </div>
+                                                <button class="lb-img-change" type="button" *ngIf="!editUploading[b.id]"
+                                                    (click)="b.__draft.mediaUrl = ''">↺ تغيير الصورة</button>
+                                            </div>
+
+                                            <div class="lb-upload-area" *ngIf="!b.__draft.mediaUrl || b.blockType != LandingBlockType.Image" [class.uploading]="editUploading[b.id]">
+                                                <ng-container *ngIf="!editUploading[b.id]">
+                                                    <span class="lb-upload-icon">{{ blockTypeIcon(b.blockType) }}</span>
+                                                    <span class="lb-upload-hint" *ngIf="!b.__draft.mediaUrl">اضغط لاختيار ملف</span>
+                                                    <span class="lb-upload-size-hint" *ngIf="!b.__draft.mediaUrl && b.blockType == LandingBlockType.Video">الحد الأقصى {{ MAX_MEDIA_MB }} ميغابايت</span>
+                                                    <span class="lb-upload-done" *ngIf="b.__draft.mediaUrl">✅ تم اختيار ملف</span>
+                                                    <input type="file"
+                                                        [accept]="getFileAccept(b.blockType)"
+                                                        (change)="onEditBlockFileChange($event, b)" />
+                                                </ng-container>
+                                                <ng-container *ngIf="editUploading[b.id]">
+                                                    <span class="lb-upload-spinner"></span>
+                                                    <span>جارٍ الرفع...</span>
+                                                </ng-container>
+                                            </div>
+                                        </ng-container>
+                                    </div>
+
+                                    <ng-container *ngIf="b.blockType == LandingBlockType.Button">
+                                        <div class="lb-field">
+                                            <label>رابط الزر</label>
+                                            <input type="url" [(ngModel)]="b.__draft.secondaryContent" [ngModelOptions]="{standalone:true}" />
+                                        </div>
+                                        <div class="lb-btn-style-row">
+                                            <div class="lb-field" style="flex:1">
+                                                <label>نمط الزر</label>
+                                                <div class="lb-btn-style-picker">
+                                                    <button type="button" class="lb-btn-preview filled"
+                                                        [class.lb-btn-style-active]="b.__draft.buttonStyle === 'filled'"
+                                                        (click)="b.__draft.buttonStyle = 'filled'">مملوء</button>
+                                                    <button type="button" class="lb-btn-preview outlined"
+                                                        [class.lb-btn-style-active]="b.__draft.buttonStyle === 'outlined'"
+                                                        (click)="b.__draft.buttonStyle = 'outlined'">إطار</button>
+                                                    <button type="button" class="lb-btn-preview rounded"
+                                                        [class.lb-btn-style-active]="b.__draft.buttonStyle === 'rounded'"
+                                                        (click)="b.__draft.buttonStyle = 'rounded'">مدوّر</button>
+                                                </div>
+                                            </div>
+                                            <div class="lb-field lb-field-color">
+                                                <label>لون الزر</label>
+                                                <div class="lb-color-row">
+                                                    <button type="button" *ngFor="let c of btnColorPresets" class="lb-color-dot"
+                                                        [style.background]="c"
+                                                        [class.lb-color-dot-active]="b.__draft.buttonColor === c"
+                                                        (click)="b.__draft.buttonColor = c" [title]="c"></button>
+                                                    <label class="lb-color-custom" title="لون مخصص">
+                                                        <input type="color" [(ngModel)]="b.__draft.buttonColor" [ngModelOptions]="{standalone:true}" />
+                                                        🎨
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="lb-btn-live-preview" *ngIf="b.__draft.content">
+                                            <span class="lb-btn-preview-label">معاينة:</span>
+                                            <a class="lb-btn-live"
+                                               [class.lb-btn-filled]="b.__draft.buttonStyle !== 'outlined'"
+                                               [class.lb-btn-outlined]="b.__draft.buttonStyle === 'outlined'"
+                                               [class.lb-btn-rounded]="b.__draft.buttonStyle === 'rounded'"
+                                               [style.--btn-color]="b.__draft.buttonColor || '#6366f1'"
+                                               href="javascript:void(0)">{{ b.__draft.content }}</a>
+                                        </div>
+                                    </ng-container>
+                                </div>
+                                <div class="lb-edit-btns">
+                                    <button class="lb-btn-save" (click)="saveEditBlock(b)">💾 حفظ التغييرات</button>
+                                    <button class="lb-btn-cancel-edit" (click)="cancelEditBlock(b)">إلغاء</button>
+                                </div>
+                            </div>
+                        </ng-container>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- PIXELS TAB -->
+        <div class="card pixels-card" *ngIf="activeTab === 'pixels'">
+            <div *ngIf="pixelsLoading" class="loading-state">جارٍ التحميل...</div>
+            <ng-container *ngIf="!pixelsLoading">
+                <!-- ── Add new pixel ── -->
+                <div class="section-header">
+                    <h3>إضافة بيكسل جديد</h3>
+                </div>
+                <form #pixelForm="ngForm" (ngSubmit)="createPixel()" class="add-pixel-form">
+                    <div class="row">
+                        <div class="form-group" style="flex:1.5">
+                            <label>نوع البيكسل <span class="req">*</span></label>
+                            <select name="pixelType" [(ngModel)]="newPixel.pixelType" required>
+                                <option *ngFor="let type of pixelTypes" [value]="type.value">
+                                    {{ type.label }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex:2">
+                            <label>الاسم (اختياري)</label>
+                            <input type="text" name="displayName" [(ngModel)]="newPixel.displayName" maxlength="200" placeholder="مثال: Facebook Main Pixel" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group" style="flex:1">
+                            <label>كود البيكسل <span class="req">*</span></label>
+                            <textarea name="pixelCode" [(ngModel)]="newPixel.pixelCode" required rows="3" placeholder="ألصق كود البيكسل هنا..."></textarea>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group" style="flex:1">
+                            <label>ملاحظات (اختياري)</label>
+                            <textarea name="notes" [(ngModel)]="newPixel.notes" rows="2" placeholder="مثال: بيكسل المبيعات الرئيسي"></textarea>
+                        </div>
+                    </div>
+                    <div class="pixel-add-footer">
+                        <label class="toggle-label">
+                            <input type="checkbox" name="isActive" [(ngModel)]="newPixel.isActive" />
+                            <span class="toggle-box"></span>
+                            <span>البيكسل مفعّل</span>
+                        </label>
+                        <button type="submit" class="btn primary" [disabled]="pixelsSubmitting || pixelForm.invalid">
+                            + إضافة البيكسل
+                        </button>
+                    </div>
+                </form>
+
+                <div class="section-divider"></div>
+
+                <!-- ── Pixels list ── -->
+                <div class="section-header">
+                    <h3>بيكسلات مرتبطة ({{ pixels.length }})</h3>
+                </div>
+
+                <div *ngIf="!pixels.length" class="empty-state">
+                    <span>📌</span>
+                    <p>لا توجد بيكسلات بعد. أضف أول بيكسل أعلاه.</p>
+                </div>
+
+                <div class="pixel-list" *ngIf="pixels.length">
+                    <ng-container *ngFor="let pixel of pixels">
+                        <div class="pixel-item">
+                            <!-- View mode -->
+                            <div class="pi-view" *ngIf="pixelsEditingId !== pixel.id">
+                                <div class="pi-left">
+                                    <div class="pi-header">
+                                        <div class="pi-type-badge" [class]="'type-' + pixel.pixelType.toLowerCase()">
+                                            {{ getPixelTypeLabel(pixel.pixelType) }}
+                                        </div>
+                                        <div class="pi-status" *ngIf="!pixel.isActive" title="البيكسل معطّل">
+                                            ⊘ معطّل
+                                        </div>
+                                    </div>
+                                    <div class="pi-body">
+                                        <div class="pi-name" *ngIf="pixel.displayName">{{ pixel.displayName }}</div>
+                                        <div class="pi-code-preview">
+                                            <code>{{ pixel.pixelCode | slice:0:100 }}{{ pixel.pixelCode.length > 100 ? '...' : '' }}</code>
+                                            <button type="button" class="icon-btn copy-btn" (click)="copyPixelCode(pixel.pixelCode)" title="نسخ الكود">📋</button>
+                                        </div>
+                                        <div class="pi-notes" *ngIf="pixel.notes">{{ pixel.notes }}</div>
+                                    </div>
+                                </div>
+                                <div class="pi-actions">
+                                    <button type="button" class="icon-btn toggle" (click)="togglePixel(pixel.id)" [title]="pixel.isActive ? 'تعطيل' : 'تفعيل'">
+                                        {{ pixel.isActive ? '✓' : '✕' }}
+                                    </button>
+                                    <button type="button" class="icon-btn edit" (click)="startEditPixel(pixel)" title="تعديل">✎</button>
+                                    <button type="button" class="icon-btn danger" (click)="deletePixel(pixel.id)" title="حذف">×</button>
+                                </div>
+                            </div>
+
+                            <!-- Edit mode -->
+                            <div class="pi-edit" *ngIf="pixelsEditingId === pixel.id">
+                                <div class="row">
+                                    <div class="form-group" style="flex:1.5">
+                                        <label>نوع البيكسل</label>
+                                        <select [(ngModel)]="editPixel.pixelType" name="editType">
+                                            <option *ngFor="let type of pixelTypes" [value]="type.value">
+                                                {{ type.label }}
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="flex:2">
+                                        <label>الاسم</label>
+                                        <input type="text" [(ngModel)]="editPixel.displayName" name="editName" maxlength="200" />
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="form-group" style="flex:1">
+                                        <label>كود البيكسل</label>
+                                        <textarea [(ngModel)]="editPixel.pixelCode" name="editCode" rows="3"></textarea>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="form-group" style="flex:1">
+                                        <label>ملاحظات</label>
+                                        <textarea [(ngModel)]="editPixel.notes" name="editNotes" rows="2"></textarea>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <label class="toggle-label">
+                                        <input type="checkbox" [(ngModel)]="editPixel.isActive" name="editActive" />
+                                        <span class="toggle-box"></span>
+                                        <span>مفعّل</span>
+                                    </label>
+                                </div>
+                                <div class="edit-actions">
+                                    <button type="button" class="btn primary" (click)="updatePixel(pixel.id)" [disabled]="pixelsSubmitting">
+                                        حفظ التعديلات
+                                    </button>
+                                    <button type="button" class="btn ghost" (click)="cancelEditPixel()">إلغاء</button>
+                                </div>
+                            </div>
+                        </div>
+                    </ng-container>
+                </div>
+            </ng-container>
+        </div>
+
+        <!-- Floating add-block button (visible when scrolled past add form) -->
+        <button class="lb-fab-add" type="button"
+                *ngIf="activeTab === 'landing'"
+                (click)="scrollToAddForm()"
+                title="إضافة بلوك جديد">
+            <span class="lb-fab-icon">+</span>
+            <span class="lb-fab-label">إضافة بلوك</span>
+        </button>
+
+    </div>
+</div>
+
+<ng-template #loadingTpl>
+    <div class="loading-state" style="text-align:center;padding:60px 0;color:#6b7280">جارٍ التحميل...</div>
+</ng-template>
+
+<ngx-spinner></ngx-spinner>

@@ -1,0 +1,1043 @@
+<app-inner-page-banner [pageTitle]="'لوحة التحكم'"></app-inner-page-banner>
+
+<div class="admin-container">
+  <!-- التبويبات -->
+  <div class="tabs-container">
+    <div class="tabs">
+      <button class="tab-button" [class.active]="activeTab === 'users'" (click)="setActiveTab('users')">
+        <i class="bx bx-user"></i>
+        المستخدمون
+      </button>
+      <button class="tab-button" [class.active]="activeTab === 'trainers'" (click)="setActiveTab('trainers')">
+        <i class="bx bx-chalkboard"></i>
+        المدربون
+      </button>
+      <button class="tab-button" [class.active]="activeTab === 'statistics'" (click)="setActiveTab('statistics')">
+        <i class="bx bx-bar-chart-alt-2"></i>
+        إحصائيات المنصة
+      </button>
+      <button class="tab-button" [class.active]="activeTab === 'courses'" (click)="setActiveTab('courses')">
+        <i class="bx bx-book"></i>
+        الدورات التدريبية
+      </button>
+      <button class="tab-button" [class.active]="activeTab === 'mentorRequests'" (click)="setActiveTab('mentorRequests')">
+        <i class="bx bx-user-plus"></i>
+        طلبات إضافة المدربين
+      </button>
+      <button class="tab-button" [class.active]="activeTab === 'certificates'" (click)="setActiveTab('certificates')">
+  <i class="bx bx-certification"></i>
+  شهادات البرامج
+</button>
+      <button class="tab-button" [class.active]="activeTab === 'subscriptions'" (click)="setActiveTab('subscriptions')">
+        <i class="bx bx-credit-card"></i>
+        الاشتراكات
+      </button>
+      <button class="tab-button" [class.active]="activeTab === 'coupons'" (click)="setActiveTab('coupons')">
+        <i class="bx bx-purchase-tag"></i>
+        الكوبونات
+      </button>
+    </div>
+  </div>
+
+  <!-- محتوى تبويب المستخدمين -->
+  <div class="tab-content" *ngIf="activeTab === 'users'">
+    <div class="header-section">
+      <h2 class="section-title">إدارة المستخدمين</h2>
+      <div class="header-actions">
+        <button class="btn btn-refresh" (click)="refreshUsers()" [disabled]="isLoadingUsers" title="تحديث المستخدمين">
+          <i class="bx bx-refresh" [class.bx-spin]="isLoadingUsers"></i>
+          تحديث
+        </button>
+        <button class="btn btn-primary" (click)="openCreateCoachModal()" [disabled]="isLoadingUsers">
+          <i class="bx bx-plus"></i>
+          إنشاء مستخدم
+        </button>
+      </div>
+    </div>
+
+    <div class="messages" *ngIf="errorMessage || successMessage">
+      <div class="alert alert-error" *ngIf="errorMessage">
+        <i class="bx bx-error-circle"></i>
+        {{ errorMessage }}
+      </div>
+      <div class="alert alert-success" *ngIf="successMessage">
+        <i class="bx bx-check-circle"></i>
+        {{ successMessage }}
+      </div>
+    </div>
+
+    <div class="users-section">
+      <!-- Search Bar -->
+      <div class="users-search-bar">
+        <div class="users-search-wrapper">
+          <i class="bx bx-search users-search-icon"></i>
+          <input
+            type="text"
+            class="users-search-input"
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchChange()"
+            placeholder="ابحث بالاسم، البريد الإلكتروني، أو رقم العضوية...">
+          <button class="users-search-clear" *ngIf="searchQuery" (click)="searchQuery=''; onSearchChange()" title="مسح">
+            <i class="bx bx-x"></i>
+          </button>
+        </div>
+        <span class="users-search-count" *ngIf="searchQuery">
+          {{ filteredUsers.length }} نتيجة
+        </span>
+      </div>
+
+      <div class="table-container">
+        <div class="loading-overlay" *ngIf="isLoadingUsers">
+          <div class="spinner"></div>
+          <span>جاري تحميل المستخدمين...</span>
+        </div>
+
+        <table class="users-table" *ngIf="!isLoadingUsers">
+          <thead>
+            <tr>
+              <th>الاسم العربي</th>
+              <th>البريد الإلكتروني</th>
+              <th>رقم العضوية</th>
+              <th>حالة البريد</th>
+              <th>الدور</th>
+              <th>الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of paginatedUsers" class="user-row">
+              <td>
+                <div class="user-info">
+                  <div class="user-avatar">
+                    <i class="bx bx-user"></i>
+                  </div>
+                  <span>{{ user.arName || 'غير متوفر' }}</span>
+                </div>
+              </td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.title }}</td>
+              <td>
+                <span class="email-status" [class.confirmed]="user.isEmailConfirmed" [class.unconfirmed]="!user.isEmailConfirmed" [title]="user.isEmailConfirmed ? 'مفعّل' : 'غير مفعّل'">
+                  <i class="bx" [ngClass]="user.isEmailConfirmed ? 'bx-check-circle' : 'bx-x-circle'"></i>
+                </span>
+              </td>
+              <!-- Role Column -->
+              <td>
+                <div class="role-cell">
+                  <span class="role-badge" [ngClass]="getUserRoleClass(user)">
+                    {{ getUserRoleLabel(user) }}
+                  </span>
+                  <div class="role-actions" *ngIf="!isChangingRole[user.id]">
+                    <button class="btn btn-role btn-role--admin"
+                      *ngIf="!user.roles?.includes('Admin')"
+                      (click)="changeRole(user, 'Admin')"
+                      title="ترقية إلى أدمن">
+                      <i class="bx bx-shield-alt-2"></i>
+                    </button>
+                    <button class="btn btn-role btn-role--coach"
+                      *ngIf="!user.roles?.includes('Coach')"
+                      (click)="changeRole(user, 'Coach')"
+                      title="تعيين كمدرب">
+                      <i class="bx bx-chalkboard"></i>
+                    </button>
+                    <button class="btn btn-role btn-role--mentor"
+                      *ngIf="!user.roles?.includes('Mentor')"
+                      (click)="changeRole(user, 'Mentor')"
+                      title="تعيين كمينتور">
+                      <i class="bx bx-star"></i>
+                    </button>
+                    <button class="btn btn-role btn-role--member"
+                      *ngIf="user.roles?.includes('Admin') || user.roles?.includes('Coach') || user.roles?.includes('Mentor')"
+                      (click)="changeRole(user, 'Member')"
+                      title="تحويل إلى مستخدم">
+                      <i class="bx bx-user-minus"></i>
+                    </button>
+                  </div>
+                  <i *ngIf="isChangingRole[user.id]" class="bx bx-loader-alt bx-spin text-primary"></i>
+                </div>
+              </td>
+              <td>
+                <div class="actions">
+                  <button class="btn btn-edit" (click)="openEditUserModal(user)" title="تعديل المستخدم">
+                    <i class="bx bx-edit"></i>
+                  </button>
+                  <button 
+                    *ngIf="!user.isEmailConfirmed" 
+                    class="btn btn-confirm" 
+                    (click)="confirmUserEmail(user)" 
+                    title="تفعيل البريد الإلكتروني"
+                    [disabled]="isConfirmingEmail[user.id]">
+                    <i class="bx bx-check" [class.bx-spin]="isConfirmingEmail[user.id]"></i>
+                  </button>
+                  <button class="btn btn-cp" (click)="impersonateUser(user)" 
+                    title="الدخول لحساب المستخدم"
+                    [disabled]="isImpersonating[user.id]">
+                    <i class="bx" [ngClass]="isImpersonating[user.id] ? 'bx-loader-alt bx-spin' : 'bx-log-in-circle'"></i>
+                  </button>
+                  <button class="btn btn-danger" (click)="deleteUser(user)" 
+                    title="حذف الحساب"
+                    [disabled]="isDeletingUser[user.id]">
+                    <i class="bx" [ngClass]="isDeletingUser[user.id] ? 'bx-loader-alt bx-spin' : 'bx-trash'"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="users.length === 0 && !isLoadingUsers" class="no-data-row">
+              <td colspan="7" class="no-data">
+                <i class="bx bx-user"></i>
+                <span>لا يوجد مستخدمين</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination" *ngIf="totalPages > 1 && !isLoadingUsers">
+        <button class="btn btn-pagination" [disabled]="currentPage === 1" (click)="changePage(currentPage - 1)">
+          <i class="bx bx-chevron-right"></i>
+          السابق
+        </button>
+
+        <span class="pagination-info">
+          الصفحة {{ currentPage }} من {{ totalPages }} ({{ totalUsers }} مستخدم)
+        </span>
+
+        <button class="btn btn-pagination" [disabled]="currentPage === totalPages"
+          (click)="changePage(currentPage + 1)">
+          التالي
+          <i class="bx bx-chevron-left"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- محتوى تبويب المدربون -->
+  <div class="tab-content" *ngIf="activeTab === 'trainers'">
+    <div class="trainers-section">
+      <h2 class="section-title">المدربون وبرامجهم التدريبية</h2>
+
+      <div *ngIf="trainers.length === 0" class="no-data-message">
+        <i class="bx bx-chalkboard"></i>
+        <span>لا يوجد مدربون حالياً</span>
+      </div>
+
+      <div class="trainer-card" *ngFor="let trainer of trainers">
+        <div class="trainer-header">
+          <div class="trainer-info">
+            <div class="trainer-avatar">
+              <i class="bx bx-user"></i>
+            </div>
+            <div class="trainer-details">
+              <h3>{{ trainer.arName || 'غير متوفر' }}</h3>
+              <span class="trainer-email">{{ trainer.email }}</span>
+              <span class="trainer-member" *ngIf="trainer.title">رقم العضوية: {{ trainer.title }}</span>
+            </div>
+          </div>
+          <div class="trainer-actions">
+            <button class="btn btn-cp" (click)="impersonateUser(trainer)" 
+              title="الدخول لحساب المدرب"
+              [disabled]="isImpersonating[trainer.id]">
+              <i class="bx" [ngClass]="isImpersonating[trainer.id] ? 'bx-loader-alt bx-spin' : 'bx-log-in-circle'"></i>
+              لوحة التحكم
+            </button>
+          </div>
+        </div>
+
+        <div class="trainer-programs" *ngIf="getTrainerPrograms(trainer.id).length > 0">
+          <h4>البرامج التدريبية ({{ getTrainerPrograms(trainer.id).length }})</h4>
+          <div class="programs-list">
+            <div class="program-item" *ngFor="let program of getTrainerPrograms(trainer.id)">
+              <div class="program-info">
+                <i class="bx bx-book"></i>
+                <a [routerLink]="['/program-details', program.id]">{{ program.title }}</a>
+              </div>
+              <div class="program-meta">
+                <span class="student-count">
+                  <i class="bx bx-group"></i>
+                  {{ program.studentsCount }} طالب
+                </span>
+                <span class="status" [class]="getStatusClass(program.status)">
+                  {{ getStatusLabel(program.status) }}
+                </span>
+                <span class="program-date" *ngIf="program.createdAt">
+                  {{ program.createdAt | date:'dd/MM/yyyy' }}
+                </span>
+                <button class="btn btn-danger btn-sm" (click)="deleteProgram(program)" 
+                  title="حذف البرنامج"
+                  [disabled]="isDeletingProgram[program.id]">
+                  <i class="bx" [ngClass]="isDeletingProgram[program.id] ? 'bx-loader-alt bx-spin' : 'bx-trash'"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="no-programs" *ngIf="getTrainerPrograms(trainer.id).length === 0">
+          <span>لا توجد برامج تدريبية مضافة</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- محتوى تبويب الإحصائيات -->
+  <div class="tab-content" *ngIf="activeTab === 'statistics'">
+    <div class="statistics-section">
+      <h2 class="section-title">إحصائيات المنصة</h2>
+
+      <div class="stats-overview">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="bx bx-book"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ platformStats?.totalCourses }}</h3>
+            <p>إجمالي الدورات</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="bx bx-group"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ platformStats?.totalStudents }}</h3>
+            <p>إجمالي الطلاب</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="bx bx-user-circle"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ platformStats?.totalInstructors }}</h3>
+            <p>إجمالي المدربين</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="bx bx-user-circle"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ platformStats?.totalMentors }}</h3>
+            <p>إجمالي المساعدين</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- محتوى تبويب الدورات التدريبية -->
+  <div class="tab-content" *ngIf="activeTab === 'courses'">
+    <div class="statistics-section">
+      <h2 class="section-title">الدورات التدريبية</h2>
+
+      <div class="courses-section">
+        <div class="table-container">
+          <table class="courses-table">
+            <thead>
+              <tr>
+                <th>اسم الدورة</th>
+                <th>المدرب</th>
+                <th>عدد الطلاب</th>
+                <th>الحالة</th>
+                <th>تاريخ الإنشاء</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let course of coursesStats" class="course-row">
+                <td>
+                  <div class="course-info">
+                    <div class="course-icon">
+                      <i class="bx bx-chalkboard"></i>
+                    </div>
+                    <a [routerLink]="['/program-details', course.id]">
+                      <span>{{ course.title }}</span>
+                    </a>
+                  </div>
+                </td>
+                <td>{{ course.instructor }}</td>
+                <td>
+                  <span class="student-count">{{ course.studentsCount }}</span>
+                </td>
+                <td>
+                  <span class="status" [class]="getStatusClass(course.status)">
+                    {{ getStatusLabel(course.status) }}
+                  </span>
+                </td>
+                <td>{{ course.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td>
+                  <div class="actions">
+                    <button class="btn btn-edit" (click)="editProgramStatus(course.status, course.id)"
+                      [title]="course.status === CoachingProgramStatus.Active ? 'إلغاء تفعيل البرنامج' : 'تفعيل البرنامج'">
+                      <i class="bx"
+                        [ngClass]="course.status === CoachingProgramStatus.Active ? 'bx-toggle-left' : 'bx-toggle-right'"></i>
+                    </button>
+                    <button class="btn btn-danger" (click)="deleteProgram(course)" 
+                      title="حذف البرنامج"
+                      [disabled]="isDeletingProgram[course.id]">
+                      <i class="bx" [ngClass]="isDeletingProgram[course.id] ? 'bx-loader-alt bx-spin' : 'bx-trash'"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- محتوى تبويب طلبات إضافة المدربين -->
+  <div class="tab-content" *ngIf="activeTab === 'mentorRequests'">
+    <div class="users-section">
+      <div class="header-section">
+        <h2 class="section-title">طلبات إضافة المدربين (بانتظار موافقة الأدمن)</h2>
+        <div class="header-actions">
+          <button class="btn btn-refresh" (click)="loadMentorApprovalRequests()" [disabled]="isLoadingMentorRequests">
+            <i class="bx bx-refresh" [class.bx-spin]="isLoadingMentorRequests"></i>
+            تحديث
+          </button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <div class="loading-overlay" *ngIf="isLoadingMentorRequests">
+          <div class="spinner"></div>
+          <span>جاري تحميل الطلبات...</span>
+        </div>
+
+   <div class="table-container mentor-requests-table">
+  <div class="loading-overlay" *ngIf="isLoadingMentorRequests">
+    <div class="spinner"></div>
+    <span>جاري تحميل الطلبات...</span>
+  </div>
+
+  <table class="requests-table" *ngIf="!isLoadingMentorRequests && mentorApprovalRequests.length > 0">
+    <thead>
+      <tr>
+        <th class="col-program">البرنامج</th>
+        <th class="col-requester">المدرب صاحب الطلب</th>
+        <th class="col-mentor">المدرب المراد إضافته</th>
+        <th class="col-membercode">رقم العضوية</th>
+        <th class="col-email">البريد الإلكتروني</th>
+        <th class="col-date">تاريخ الطلب</th>
+        <th class="col-actions">الإجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let req of mentorApprovalRequests">
+        <td class="program-cell">
+          <a [routerLink]="['/program-details', req.programId]" class="program-link" title="{{ req.programTitle }}">
+            {{ req.programTitle }}
+          </a>
+        </td>
+        <td class="requester-cell">
+          <div class="user-badge">
+            <span>{{ req.coachName }}</span>
+          </div>
+        </td>
+        <td class="mentor-cell">
+          <div class="user-badge">
+            <span>{{ req.mentorName }}</span>
+          </div>
+       
+        </td>
+        <td class="membercode-cell">
+          <span class="member-code" *ngIf="req.mentorTitle; else noCode">
+            {{ req.mentorTitle }}
+          </span>
+          <ng-template #noCode>
+            <span class="text-muted">—</span>
+          </ng-template>
+        </td>
+        <td class="email-cell">
+          <a href="mailto:{{ req.mentorEmail }}" class="email-link">{{ req.mentorEmail }}</a>
+        </td>
+        <td class="date-cell">
+          <span class="date-badge">{{ req.requestedAt | date:'dd/MM/yyyy' }}</span>
+        </td>
+        <td class="actions-cell">
+          <div class="actions-group">
+            <button class="action-btn approve-btn" (click)="approveMentorRequest(req)"
+                    [disabled]="isApprovingMentorRequest[req.requestId] || isRejectingMentorRequest[req.requestId]"
+                    title="موافقة">
+              <i class="bx bx-check-circle"></i>
+            </button>
+            <button class="action-btn reject-btn" (click)="rejectMentorRequest(req)"
+                    [disabled]="isApprovingMentorRequest[req.requestId] || isRejectingMentorRequest[req.requestId]"
+                    title="رفض">
+              <i class="bx bx-x-circle"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="no-data" *ngIf="!isLoadingMentorRequests && mentorApprovalRequests.length === 0">
+    <i class="bx bx-check-shield"></i>
+    <h4>لا توجد طلبات معلقة</h4>
+    <p>جميع طلبات إضافة المدربين تمت معالجتها</p>
+  </div>
+</div>
+</div>
+
+<!-- محتوى تبويب شهادات البرامج -->
+
+     
+    </div>
+  </div>
+<!-- محتوى تبويب شهادات البرامج -->
+<div class="tab-content" *ngIf="activeTab === 'certificates'">
+  <div class="header-section">
+    <h2 class="section-title">إدارة قوالب الشهادات</h2>
+    <div class="header-actions">
+      <button class="btn btn-refresh" (click)="loadCertificates()" [disabled]="isLoadingCertificates">
+        <i class="bx bx-refresh" [class.bx-spin]="isLoadingCertificates"></i>
+        تحديث
+      </button>
+    </div>
+  </div>
+
+  <!-- شريط البحث -->
+  <div class="users-search-bar">
+    <div class="users-search-wrapper">
+      <i class="bx bx-search users-search-icon"></i>
+      <input type="text" class="users-search-input" [(ngModel)]="certificateSearchQuery"
+             (ngModelChange)="onCertificateSearchChange()" placeholder="ابحث باسم البرنامج...">
+      <button class="users-search-clear" *ngIf="certificateSearchQuery"
+              (click)="certificateSearchQuery=''; onCertificateSearchChange()">
+        <i class="bx bx-x"></i>
+      </button>
+    </div>
+    <span class="users-search-count" *ngIf="certificateSearchQuery">
+      {{ filteredCertificatePrograms.length }} نتيجة
+    </span>
+  </div>
+
+  <div class="table-container" *ngIf="!isLoadingCertificates; else certsLoading">
+    <table class="certificates-table">
+      <thead>
+        <tr>
+          <th>البرنامج</th>
+          <th>المدرب</th>
+          <th>قالب الشهادة</th>
+          <th>الحالة</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let program of paginatedCertificatePrograms" class="certificate-row">
+          <td class="program-cell">
+            <div class="program-info">
+              <i class="bx bx-book"></i>
+              <a [routerLink]="['/program-details', program.id]">{{ program.title }}</a>
+            </div>
+          </td>
+          <td class="coach-cell">{{ program.coachName || 'غير متوفر' }}</td>
+
+          <!-- معاينة القالب -->
+          <td class="certificate-preview-cell">
+            <div *ngIf="program.certificateTemplateUrl; else noTemplate" class="certificate-preview">
+              <img [src]="program.certificateTemplateUrl" alt="قالب الشهادة" class="certificate-thumbnail"
+                   (click)="openCertificatePreview(program.certificateTemplateUrl)"
+                   title="انقر للمعاينة">
+            </div>
+            <ng-template #noTemplate>
+              <span class="text-muted">لا يوجد قالب</span>
+            </ng-template>
+          </td>
+
+          <!-- عمود الحالة (يعتمد على certificateTemplateStatus) -->
+          <td class="certificate-status-cell">
+            <span class="status-badge" [ngClass]="{
+              'status-pending': program.certificateTemplateStatus === 'Pending',
+              'status-approved': program.certificateTemplateStatus === 'Approved',
+              'status-rejected': program.certificateTemplateStatus === 'Rejected',
+              'status-none': !program.certificateTemplateStatus || program.certificateTemplateStatus === 'None'
+            }">
+              <i class="bx" [ngClass]="{
+                'bx-time': program.certificateTemplateStatus === 'Pending',
+                'bx-check-circle': program.certificateTemplateStatus === 'Approved',
+                'bx-x-circle': program.certificateTemplateStatus === 'Rejected',
+                'bx-minus-circle': !program.certificateTemplateUrl && (!program.certificateTemplateStatus || program.certificateTemplateStatus === 'None')
+              }"></i>
+              {{
+                program.certificateTemplateStatus === 'Pending' ? 'قيد المراجعة' :
+                program.certificateTemplateStatus === 'Approved' ? 'معتمد' :
+                program.certificateTemplateStatus === 'Rejected' ? 'مرفوض' : 'بدون قالب'
+              }}
+            </span>
+          </td>
+
+          <!-- عمود المصدر (من المدرب / من الأدمن) -->
+      
+
+          <!-- عمود الإجراءات: اعتماد / رفض (للحالة Pending) + رفع/استبدال (دائماً) -->
+       <td class="certificate-actions-cell">
+  <div class="actions-group">
+    <!-- حالة Pending: تظهر أزرار اعتماد ورفض فقط (لا يوجد استبدال) -->
+    <ng-container *ngIf="program.certificateTemplateStatus === 'Pending'">
+      <button class="action-btn approve-btn" (click)="approveCertificate(program.id)"
+              [disabled]="isApprovingCertificate[program.id]" title="اعتماد القالب">
+        <i class="bx bx-check-circle"></i>
+      </button>
+      <button class="action-btn reject-btn" (click)="rejectCertificate(program.id)"
+              [disabled]="isRejectingCertificate[program.id]" title="رفض القالب">
+        <i class="bx bx-x-circle"></i>
+      </button>
+    </ng-container>
+
+    <!-- الحالات الأخرى (Approved, Rejected, None) – تظهر زر استبدال/رفع فقط -->
+    <ng-container *ngIf="program.certificateTemplateStatus !== 'Pending'">
+      <button class="action-btn upload-btn" 
+              (click)="openUploadCertificateModal(program)" 
+              title="{{ program.certificateTemplateUrl ? 'استبدال القالب الحالي (معتمد فوراً)' : 'رفع قالب جديد (معتمد فوراً)' }}">
+        <i class="bx bx-upload"></i>
+        {{ program.certificateTemplateUrl ? 'استبدال' : 'رفع' }}
+      </button>
+    </ng-container>
+  </div>
+</td>
+        </tr>
+        <tr *ngIf="filteredCertificatePrograms.length === 0" class="no-data-row">
+          <td colspan="6" class="no-data">
+            <i class="bx bx-certification"></i>
+            <span>لا توجد برامج لعرضها</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #certsLoading>
+    <div class="loading-overlay" style="position: relative; min-height: 200px;">
+      <div class="spinner"></div>
+      <span>جاري تحميل البرامج...</span>
+    </div>
+  </ng-template>
+
+  <!-- Pagination للشهادات -->
+  <div class="pagination" *ngIf="totalCertificatePages > 1 && !isLoadingCertificates">
+    <button class="btn btn-pagination" [disabled]="certificateCurrentPage === 1"
+            (click)="changeCertificatePage(certificateCurrentPage - 1)">
+      <i class="bx bx-chevron-right"></i> السابق
+    </button>
+    <span class="pagination-info">
+      الصفحة {{ certificateCurrentPage }} من {{ totalCertificatePages }}
+      ({{ filteredCertificatePrograms.length }} برنامج)
+    </span>
+    <button class="btn btn-pagination" [disabled]="certificateCurrentPage === totalCertificatePages"
+            (click)="changeCertificatePage(certificateCurrentPage + 1)">
+      التالي <i class="bx bx-chevron-left"></i>
+    </button>
+  </div>
+</div>
+
+<!-- محتوى تبويب الاشتراكات -->
+<div class="tab-content subscriptions-tab" *ngIf="activeTab === 'subscriptions'">
+  <h2 class="section-title">📊 إدارة اشتراكات المدربين</h2>
+
+  <div class="table-wrapper">
+    <div class="table-loading" *ngIf="isLoadingAdminSubscriptions">
+      <div class="spinner"></div>
+    </div>
+
+    <table class="data-table subscriptions-table" *ngIf="!isLoadingAdminSubscriptions && trainers.length > 0">
+      <thead>
+        <tr>
+          <th class="col-name">اسم المدرب</th>
+          <th class="col-email">البريد الإلكتروني</th>
+          <th class="col-status">الحالة</th>
+          <th class="col-expiry">تاريخ الانتهاء</th>
+          <th class="col-days">الأيام المتبقية</th>
+          <th class="col-actions">الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let coach of trainers" class="table-row" [ngClass]="getSubscriptionRowClass(coach)">
+          <!-- اسم المدرب -->
+          <td class="cell-name">
+            <div class="coach-badge">
+              <i class="bx bx-user-circle"></i>
+              <span class="coach-name">{{ coach.arName || coach.userName }}</span>
+            </div>
+          </td>
+
+          <!-- البريد -->
+          <td class="cell-email">
+            <span class="email-text">{{ coach.email }}</span>
+          </td>
+
+          <!-- الحالة -->
+          <td class="cell-status">
+            <span class="status-label" [ngClass]="getSubscriptionStatusClass(coach)">
+              <i class="bx" [ngClass]="getSubscriptionStatusIcon(coach)"></i>
+              <span>{{ getSubscriptionStatus(coach) }}</span>
+            </span>
+          </td>
+
+          <!-- التاريخ -->
+          <td class="cell-date">
+            <span class="date-badge" [ngClass]="isCouponExpired(coach.subscriptionExpiresAt) ? 'expired-date' : 'valid-date'">
+              {{ coach.subscriptionExpiresAt ? (coach.subscriptionExpiresAt | date:'dd MMM yyyy') : '—' }}
+            </span>
+          </td>
+
+          <!-- الأيام المتبقية -->
+          <td class="cell-days">
+            <span class="days-badge" [ngClass]="getDaysClass(coach)">
+              {{ getDaysRemaining(coach.subscriptionExpiresAt) > 0 ? getDaysRemaining(coach.subscriptionExpiresAt) : 0 }} أيام
+            </span>
+          </td>
+
+          <!-- الإجراءات -->
+          <td class="cell-actions">
+            <div class="action-buttons">
+              <button type="button" class="action-btn renew-btn" 
+                      (click)="renewCoach(coach.id, 30)" 
+                      title="تجديد لمدة 30 يوم"
+                      [disabled]="false">
+                <i class="bx bx-refresh-cw"></i>
+                <span>30 يوم</span>
+              </button>
+              <button type="button" class="action-btn cancel-btn" 
+                      (click)="cancelCoachSubscription(coach.id)" 
+                      title="إلغاء الاشتراك"
+                      [disabled]="!coach.isSubscriptionEnabled">
+                <i class="bx bx-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- رسالة عدم وجود بيانات -->
+    <div class="empty-state" *ngIf="!isLoadingAdminSubscriptions && trainers.length === 0">
+      <i class="bx bx-inbox"></i>
+      <p>لا توجد اشتراكات نشطة</p>
+    </div>
+  </div>
+</div>
+
+<!-- محتوى تبويب الكوبونات -->
+<div class="tab-content coupons-tab" *ngIf="activeTab === 'coupons'">
+  <h2 class="section-title">🎟️ إدارة الكوبونات</h2>
+
+  <!-- نموذج إنشاء كوبون -->
+  <div class="coupon-create-section">
+    <h3 class="create-section-title"><i class="bx bx-plus-circle"></i> إنشاء كوبون جديد</h3>
+    <div class="coupon-create-form">
+      <div class="form-field">
+        <label>كود الكوبون</label>
+        <input type="text" class="form-control" [(ngModel)]="couponForm.code" placeholder="مثال: FREE2026">
+      </div>
+      <div class="form-field">
+        <label>النوع</label>
+        <select class="form-control" [(ngModel)]="couponForm.type">
+          <option [value]="0">مجاني 100%</option>
+          <option [value]="1">خصم جزئي</option>
+        </select>
+      </div>
+      <div class="form-field" *ngIf="couponForm.type !== 0">
+        <label>نسبة الخصم %</label>
+        <input type="number" class="form-control" [(ngModel)]="couponForm.discountPercentage" min="1" max="99">
+      </div>
+      <div class="form-field">
+        <label>الحد الأقصى للاستخدام</label>
+        <input type="number" class="form-control" [(ngModel)]="couponForm.maxUsages" placeholder="غير محدود">
+      </div>
+      <div class="form-field">
+        <label>تاريخ الانتهاء</label>
+        <input type="date" class="form-control" [(ngModel)]="couponForm.expiresAt">
+      </div>
+      <div class="form-field form-field-btn">
+        <button type="button" class="action-btn renew-btn" (click)="createAdminCoupon()">
+          <i class="bx bx-plus"></i> إنشاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- جدول الكوبونات -->
+  <div class="table-wrapper">
+    <div class="table-loading" *ngIf="isLoadingAdminCoupons">
+      <div class="spinner"></div>
+    </div>
+
+    <table class="data-table" *ngIf="!isLoadingAdminCoupons && adminCoupons.length > 0">
+      <thead>
+        <tr>
+          <th>الكود</th>
+          <th>النوع</th>
+          <th>الخصم</th>
+          <th>الاستخدام</th>
+          <th>تاريخ الانتهاء</th>
+          <th>الحالة</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of getFilteredCoupons()" class="table-row">
+          <td>
+            <span class="coupon-code-badge">{{ c.code }}</span>
+          </td>
+          <td>
+            <span class="coupon-type-badge" [ngClass]="c.type === 'Free' ? 'type-free' : 'type-discount'">
+              {{ c.type === 'Free' ? 'مجاني' : 'خصم' }}
+            </span>
+          </td>
+          <td><strong>{{ c.discountPercentage }}%</strong></td>
+          <td>{{ c.usageCount }} / {{ c.maxUsages || '∞' }}</td>
+          <td class="cell-date">
+            <span class="date-badge" [ngClass]="isCouponExpired(c.expiresAt) ? 'expired-date' : 'valid-date'">
+              {{ c.expiresAt ? (c.expiresAt | date:'dd/MM/yyyy') : 'بلا انتهاء' }}
+            </span>
+          </td>
+          <td class="cell-status">
+            <span class="status-label" [ngClass]="isCouponExpired(c.expiresAt) ? 'status-expired' : (c.isActive ? 'status-active' : 'status-disabled')">
+              {{ isCouponExpired(c.expiresAt) ? 'منتهي' : (c.isActive ? 'نشط' : 'معطل') }}
+            </span>
+          </td>
+          <td class="cell-actions">
+            <div class="action-buttons">
+              <button type="button" class="action-btn renew-btn"
+                      (click)="toggleAdminCoupon(c)"
+                      [title]="c.isActive ? 'تعطيل' : 'تفعيل'">
+                <i class="bx" [ngClass]="c.isActive ? 'bx-pause-circle' : 'bx-play-circle'"></i>
+                <span>{{ c.isActive ? 'تعطيل' : 'تفعيل' }}</span>
+              </button>
+              <button type="button" class="action-btn cancel-btn"
+                      (click)="deleteAdminCoupon(c)"
+                      title="حذف الكوبون">
+                <i class="bx bx-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="empty-state" *ngIf="!isLoadingAdminCoupons && adminCoupons.length === 0">
+      <i class="bx bx-purchase-tag"></i>
+      <p>لا توجد كوبونات حتى الآن</p>
+    </div>
+  </div>
+</div>
+
+  <ng-template #editUserModal let-modal>
+    <div class="modal-header">
+      <h5 class="modal-title"> تعديل المستخدم</h5>
+      <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+    </div>
+
+    <form [formGroup]="editUserForm" (ngSubmit)="submitEditUser(modal)">
+      <div class="modal-body">
+        <!-- Name -->
+        <div class="mb-3">
+          <label class="form-label">الاسم</label>
+          <input 
+            type="text" 
+            class="form-control" 
+            formControlName="name"
+            [ngClass]="{'is-invalid': editUserForm.get('name')?.invalid && editUserForm.get('name')?.touched}"
+          />
+          <div class="invalid-feedback" *ngIf="editUserForm.get('name')?.errors?.['required']">
+            الاسم مطلوب
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="mb-3">
+          <label class="form-label">البريد الإلكتروني</label>
+          <input 
+            type="email" 
+            class="form-control" 
+            formControlName="email"
+            [ngClass]="{'is-invalid': editUserForm.get('email')?.invalid && editUserForm.get('email')?.touched}"
+          />
+          <div class="invalid-feedback" *ngIf="editUserForm.get('email')?.errors?.['required']">
+            البريد الإلكتروني مطلوب
+          </div>
+          <div class="invalid-feedback" *ngIf="editUserForm.get('email')?.errors?.['email']">
+            البريد الإلكتروني غير صالح
+          </div>
+        </div>
+
+        <!-- Title (رقم العضوية) -->
+        <div class="mb-3">
+          <label class="form-label">رقم العضوية</label>
+          <input 
+            type="text" 
+            class="form-control" 
+            formControlName="title"
+            [ngClass]="{'is-invalid': editUserForm.get('title')?.invalid && editUserForm.get('title')?.touched}"
+          />
+          <div class="invalid-feedback" *ngIf="editUserForm.get('title')?.errors?.['required']">
+            رقم العضوية مطلوب
+          </div>
+        </div>
+
+        <!-- الجنس -->
+        <div class="mb-3">
+          <label class="form-label">
+            <i class="bx bx-male-female me-1"></i>
+            الجنس
+          </label>
+          <select class="form-control" formControlName="gender">
+            <option *ngFor="let opt of genderOptions" [value]="opt.value">{{ opt.label }}</option>
+          </select>
+        </div>
+
+        <!-- تفعيل الذكاء الاصطناعي (اختياري) -->
+        <div class="mb-3">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="editAiEnabled" formControlName="isAiEnabled">
+            <label class="form-check-label" for="editAiEnabled">
+              <i class="bx bx-brain"></i>
+              تفعيل أداة الذكاء الاصطناعي
+            </label>
+          </div>
+          <small class="text-muted">يسمح للمستخدم بإنشاء الحقائب بواسطة الذكاء الاصطناعي</small>
+        </div>
+
+        <!-- إعادة تعيين كلمة المرور (اختياري) -->
+        <div class="mb-3">
+          <label class="form-label">كلمة المرور الجديدة <small class="text-muted">(اتركه فارغاً إن لم تريد تغييرها)</small></label>
+          <div class="input-group">
+            <input 
+              [type]="showEditPassword ? 'text' : 'password'" 
+              class="form-control" 
+              formControlName="newPassword"
+              placeholder="أدخل كلمة المرور الجديدة"
+              [ngClass]="{'is-invalid': editUserForm.get('newPassword')?.invalid && editUserForm.get('newPassword')?.touched}"
+            />
+            <button 
+              type="button" 
+              class="btn btn-outline-secondary" 
+              (click)="showEditPassword = !showEditPassword"
+              title="إظهار / إخفاء كلمة المرور">
+              <i class="bx" [ngClass]="showEditPassword ? 'bx-hide' : 'bx-show'"></i>
+            </button>
+          </div>
+          <div class="text-danger small mt-1" *ngIf="editUserForm.get('newPassword')?.errors?.['minlength'] && editUserForm.get('newPassword')?.touched">
+            كلمة المرور يجب أن تكون 6 أحرف على الأقل
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modal.dismiss()">إلغاء</button>
+        <button type="submit" class="btn btn-primary" [disabled]="editUserForm.invalid">حفظ التعديلات</button>
+      </div>
+    </form>
+  </ng-template>
+
+
+  <!-- مودال إنشاء مستخدم -->
+  <ng-template #createCoachModal let-modal>
+    <div class="modal-header">
+      <h5 class="modal-title">إنشاء مستخدم جديد</h5>
+      <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+    </div>
+
+    <form [formGroup]="createCoachForm" (ngSubmit)="createCoach()">
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">البريد الإلكتروني *</label>
+          <input type="email" class="form-control" formControlName="email" />
+          <div *ngIf="isFieldInvalid('email')" class="text-danger">
+            {{ getFieldError('email') }}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">كلمة المرور *</label>
+          <div class="input-group">
+            <input [type]="showCreatePassword ? 'text' : 'password'" class="form-control" formControlName="password" />
+            <button type="button" class="btn btn-outline-secondary" (click)="showCreatePassword = !showCreatePassword" title="إظهار / إخفاء">
+              <i class="bx" [ngClass]="showCreatePassword ? 'bx-hide' : 'bx-show'"></i>
+            </button>
+          </div>
+          <div *ngIf="isFieldInvalid('password')" class="text-danger">
+            {{ getFieldError('password') }}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">الاسم الكامل *</label>
+          <input type="text" class="form-control" formControlName="arName" />
+          <div *ngIf="isFieldInvalid('arName')" class="text-danger">
+            {{ getFieldError('arName') }}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">رقم العضوية *</label>
+          <input type="text" class="form-control" formControlName="title" />
+          <div *ngIf="isFieldInvalid('title')" class="text-danger">
+            {{ getFieldError('title') }}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="createAiEnabled" formControlName="isAiEnabled">
+            <label class="form-check-label" for="createAiEnabled">
+              <i class="bx bx-brain"></i>
+              تفعيل أداة الذكاء الاصطناعي
+            </label>
+          </div>
+          <small class="text-muted">يسمح للمستخدم بإنشاء الحقائب بواسطة الذكاء الاصطناعي</small>
+        </div>
+
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          {{ errorMessage }}
+        </div>
+        <div *ngIf="successMessage" class="alert alert-success">
+          {{ successMessage }}
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modal.dismiss()" [disabled]="isCreatingCoach">
+          إلغاء
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="createCoachForm.invalid || isCreatingCoach">
+          <span *ngIf="isCreatingCoach" class="spinner-border spinner-border-sm"></span>
+          {{ isCreatingCoach ? 'جاري الإنشاء...' : 'إنشاء مستخدم' }}
+        </button>
+      </div>
+    </form>
+  </ng-template>
+  <!-- مودال رفع قالب الشهادة من الأدمن -->
+<ng-template #uploadCertificateModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">رفع قالب شهادة للبرنامج: {{ selectedProgramForUpload?.title }}</h5>
+    <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <div class="mb-3">
+      <label class="form-label">ملف الصورة (JPG, PNG, WebP - حد أقصى 5 ميجابايت)</label>
+      <input type="file" class="form-control" (change)="onUploadFileSelected($event)" accept="image/*">
+      <small class="text-muted">سيتم استبدال القالب الحالي (إن وجد) واعتماده فوراً دون حاجة موافقة إضافية.</small>
+      <div class="text-danger mt-1" *ngIf="uploadErrorMessage">{{ uploadErrorMessage }}</div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" (click)="modal.dismiss()">إلغاء</button>
+    <button type="button" class="btn btn-primary" (click)="uploadCertificate()" [disabled]="!selectedFileForUpload || isUploadingCertificate">
+      <i class="bx bx-upload" *ngIf="!isUploadingCertificate"></i>
+      <span *ngIf="isUploadingCertificate" class="spinner-border spinner-border-sm"></span>
+      رفع واعتماد
+    </button>
+  </div>
+</ng-template>
+</div>
+
+<ngx-spinner bdColor="rgba(0, 0, 0, 0.8)" size="default" color="#fff" type="cube-transition" [fullScreen]="true"
+  [zIndex]="9999">
+</ngx-spinner>

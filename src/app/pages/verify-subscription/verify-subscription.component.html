@@ -1,0 +1,152 @@
+<app-inner-page-banner [pageTitle]="'اشتراك المدرب'" />
+
+<div class="verify-receipt-container">
+  <div class="verify-card">
+    <!-- Subscription Status Card -->
+    <div class="subscription-status-section mb-4" *ngIf="!isVerified">
+      <div *ngIf="subscriptionStatusLoading" class="text-center py-3">
+        <i class="bx bx-loader-alt bx-spin fs-3 text-primary"></i>
+      </div>
+      <div *ngIf="!subscriptionStatusLoading && subscriptionStatus">
+        <div class="status-card" [ngClass]="isSubscriptionActive ? 'status-active' : 'status-expired'">
+          <div class="status-icon">
+            <i class="bx" [ngClass]="isSubscriptionActive ? 'bxs-check-shield' : 'bxs-x-circle'"></i>
+          </div>
+          <div class="status-info">
+            <h5>حالة الاشتراك</h5>
+            <p *ngIf="isSubscriptionActive">
+              اشتراكك فعّال — متبقي <strong>{{ remainingDays }}</strong> يوم
+              حتى {{ subscriptionStatus.trialExpiresAt | date:'dd/MM/yyyy' }}
+            </p>
+            <p *ngIf="!isSubscriptionActive" class="text-danger">
+              انتهى اشتراكك بتاريخ {{ subscriptionStatus.trialExpiresAt | date:'dd/MM/yyyy' }}.
+              يرجى تجديده برفع الوصل أدناه.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Success State -->
+    <div *ngIf="isVerified" class="success-state">
+      <div class="success-icon">
+        <i class="bx bx-check-circle"></i>
+      </div>
+      <h2>تم تجديد الاشتراك بنجاح!</h2>
+      <p>تم التحقق من الوصل وتجديد اشتراكك لمدة شهر. يمكنك الآن إنشاء وإدارة التدريبات.</p>
+      <button class="btn btn-primary" (click)="goToPrograms()">
+        <i class="bx bx-book-open"></i>
+        <span>الذهاب لتدريباتي</span>
+      </button>
+    </div>
+
+    <!-- Upload State -->
+    <div *ngIf="!isVerified">
+      <!-- Header -->
+      <div class="verify-header">
+        <div class="header-icon">
+          <i class="bx bx-receipt"></i>
+        </div>
+        <h2>تجديد الاشتراك</h2>
+        <p>لتجديد اشتراكك كمدرب، يرجى رفع صورة الوصل (Receipt)</p>
+      </div>
+
+      <!-- Requirements -->
+      <div class="requirements-card">
+        <h4><i class="bx bx-list-check"></i> شروط قبول الوصل</h4>
+        <ul class="requirements-list">
+          <li>
+            <i class="bx bx-calendar-check"></i>
+            <span>يجب أن يحتوي الوصل على <strong>تاريخ الشهر الحالي</strong></span>
+          </li>
+          <li>
+            <i class="bx bx-id-card"></i>
+            <span>يجب أن يحتوي على <strong>Member Code</strong> (رمز العضوية)</span>
+          </li>
+          <li *ngIf="userMemberCode">
+            <i class="bx bx-check-shield"></i>
+            <span>يجب أن يكون رقم العضوية في الوصل مطابقاً لرقمك في النظام: <strong>{{ userMemberCode }}</strong></span>
+          </li>
+          <li *ngIf="!userMemberCode">
+            <i class="bx bx-error-alt"></i>
+            <span class="text-danger">لا يوجد رقم عضوية مسجل في حسابك. يرجى تحديث بيانات الملف الشخصي أولاً.</span>
+          </li>
+          <li>
+            <i class="bx bx-bar-chart-alt-2"></i>
+            <span>يجب أن يحتوي على <strong>Total PV</strong></span>
+          </li>
+          <li>
+            <i class="bx bx-dollar-circle"></i>
+            <span>يجب أن يكون المبلغ <strong>أعلى من 100</strong></span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Upload Area -->
+      <div class="upload-section">
+        <div class="file-upload-area" *ngIf="!selectedFile">
+          <input type="file" id="receiptFile" class="file-input" (change)="onFileSelected($event)"
+            accept="image/*,.pdf" />
+          <label for="receiptFile" class="upload-label">
+            <i class="bx bx-cloud-upload"></i>
+            <h4>اسحب الوصل هنا أو اضغط للاختيار</h4>
+            <p>يدعم: JPG, PNG, WebP, PDF (بحد أقصى 10 MB)</p>
+          </label>
+        </div>
+
+        <!-- File Preview -->
+        <div class="file-preview-area" *ngIf="selectedFile">
+          <div class="preview-card">
+            <img *ngIf="filePreview" [src]="filePreview" alt="معاينة الوصل" class="preview-image" />
+            <div *ngIf="!filePreview && selectedFile" class="pdf-indicator">
+              <i class="bx bxs-file-pdf"></i>
+              <span>{{ selectedFile.name }}</span>
+            </div>
+            <button class="remove-file-btn" (click)="removeFile()">
+              <i class="bx bx-x"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- File Error -->
+        <div *ngIf="fileError" class="error-alert">
+          <i class="bx bx-error-circle"></i>
+          <span>{{ fileError }}</span>
+        </div>
+      </div>
+
+      <!-- Verification Errors -->
+      <div class="verification-errors" *ngIf="verificationErrors.length > 0">
+        <div class="errors-header">
+          <i class="bx bx-x-circle"></i>
+          <h4>لم يتم قبول الوصل</h4>
+        </div>
+        <ul class="errors-list">
+          <li *ngFor="let error of verificationErrors">
+            <i class="bx bx-error"></i>
+            <span>{{ error }}</span>
+          </li>
+        </ul>
+        <p class="retry-hint">يرجى رفع وصل آخر يستوفي الشروط المطلوبة</p>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="submit-section">
+        <button class="btn btn-primary btn-lg" (click)="submitProof()"
+          [disabled]="!selectedFile || isSubmitting || fileError">
+          <span *ngIf="isSubmitting" class="btn-spinner"></span>
+          <i class="bx bx-shield-quarter" *ngIf="!isSubmitting"></i>
+          <span>{{ isSubmitting ? 'جاري التحقق...' : 'تحقق وجدّد الاشتراك' }}</span>
+        </button>
+      </div>
+
+      <!-- Back Link -->
+      <div class="back-link">
+        <a [routerLink]="['/my-programs']">
+          <i class="bx bx-arrow-back"></i>
+          العودة لتدريباتي
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,511 @@
+<div class="action-buttons">
+  <a class="action-btn action-btn--requests" [routerLink]="['/program/students',programId]">
+    <div class="action-btn__icon">
+      <i class="bx bx-user-check"></i>
+    </div>
+    <div class="action-btn__content">
+      <span class="action-btn__label">لوحة متابعة المتعلمين <span *ngIf="interventionCount > 0">({{ interventionCount }})</span></span>
+      <span class="action-btn__sub">إدارة طلبات الانضمام</span>
+    </div>
+    <i class="bx bx-chevron-left action-btn__arrow"></i>
+  </a>
+
+  <a class="action-btn action-btn--messages" [routerLink]="['/students/chats',programId]">
+    <div class="action-btn__icon">
+      <i class="bx bx-conversation"></i>
+    </div>
+    <div class="action-btn__content">
+      <span class="action-btn__label">ادارة الدردشة <span *ngIf="unreadChatsCount > 0">({{ unreadChatsCount }})</span></span>
+      <span class="action-btn__sub">مراسلات الطلاب</span>
+    </div>
+    <i class="bx bx-chevron-left action-btn__arrow"></i>
+  </a>
+</div>
+
+<div *ngIf="sections; else loading">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6>الأقسام</h6>
+    <button class="btn btn-sm btn-success" (click)="openSectionModal()">+ قسم جديد</button>
+  </div>
+  <div ngbAccordion>
+    <!-- Section Accordion -->
+    @for(section of sections; track section.id;) {
+    <div ngbAccordionItem [collapsed]="false">
+      <button ngbAccordionButton class="w-100 text-start">
+        <div class="d-flex justify-content-between align-items-center w-100">
+          <span>
+            {{ section.name }}
+            <span *ngIf="!section.editingIndex" class="text-muted ms-2">({{ section.index }})</span>
+            <!-- <input *ngIf="section.editingIndex" type="number" [(ngModel)]="section.index"
+              (blur)="saveSectionIndex(section)" style="width: 60px;" class="form-control d-inline ms-2" /> -->
+
+            <i class="bx bx-pencil mx-1 text-primary" style="cursor: pointer;"
+              (click)="openEditSectionModal(section)"></i>
+
+            <i class="bx mx-1 text-danger"
+              [ngClass]="deletingSectionId === section.id ? 'bx-loader-alt bx-spin' : 'bx-trash'"
+              style="cursor: pointer;"
+              title="حذف القسم"
+              (click)="$event.stopPropagation(); confirmDeleteSection(section)"></i>
+
+            <!-- زرا الترتيب محذوفة من هنا -->
+
+            <!-- <small class="text-muted">(ترتيب: {{ section.index }})</small> -->
+          </span>
+          <p>
+            <i class="bx bx-plus-circle text-success" (click)="openContentModal(section.id)"
+              title="اضافه محتوى" style="cursor: pointer; z-index: 1111; font-size: 20px; margin-left: 10px;">
+            </i>
+          </p>
+        </div>
+      </button>
+
+      <div ngbAccordionCollapse>
+        <div ngbAccordionBody>
+          <ul class="list-group">
+            @for(content of section.contents; track content?.id;) {
+            @if (content) {
+            <li class="list-group-item d-flex justify-content-between align-items-start">
+              <div class="ms-2 me-auto">
+                <div class="fw-bold">
+                  {{ content?.name }}
+                  <small class="text-muted">({{ content?.index }})</small>
+                </div>
+                <small class="text-muted">{{ ContentType[content.contentType] }}</small>
+              </div>
+
+              <div class="d-flex align-items-center">
+                <a [routerLink]="['/dashboard/content', content.id]" [queryParams]="{programId: programId, sectionId: section.id}" title="اداره المحتوى">
+                  <i class="bx bx-edit text-primary mx-2" style="cursor: pointer; font-size: 18px;"></i>
+                </a>
+                <a [routerLink]="['/content/subscribers', programId, content.id]" title="اداره المشتركين">
+                  <i class="bx bx-user text-primary mx-2" style="cursor: pointer; font-size: 18px;"></i>
+                </a>
+                <button class="btn btn-link p-0 mx-2" (click)="confirmDeleteContent(content, section.id)"
+                  [disabled]="deletingContentId === content.id" title="حذف المحتوى" style="color: #dc3545;">
+                  <i class="bx" [ngClass]="deletingContentId === content.id ? 'bx-loader-alt bx-spin' : 'bx-trash'"
+                     style="font-size: 18px;"></i>
+                </button>
+                <!-- أسهم ترتيب المحتوى -->
+                @if (movingContentId === content.id) {
+                  <i class="bx bx-loader-alt bx-spin mx-1 text-secondary" style="font-size: 18px;"></i>
+                } @else {
+                  @if (!isFirstContent(content, section)) {
+                    <i class="bx bx-up-arrow-alt mx-1 text-secondary"
+                      style="cursor: pointer; font-size: 18px;"
+                      title="تحريك للأعلى"
+                      (click)="moveContent(content, section, 'up')"></i>
+                  } @else {
+                    <i class="bx mx-1" style="font-size: 18px; width: 18px; display: inline-block;"></i>
+                  }
+                  @if (!isLastContent(content, section)) {
+                    <i class="bx bx-down-arrow-alt mx-1 text-secondary"
+                      style="cursor: pointer; font-size: 18px;"
+                      title="تحريك للأسفل"
+                      (click)="moveContent(content, section, 'down')"></i>
+                  } @else {
+                    <i class="bx mx-1" style="font-size: 18px; width: 18px; display: inline-block;"></i>
+                  }
+                }
+              </div>
+            </li>
+            }
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+    }
+
+  </div>
+
+  <div class="mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6>المـُدرّبون</h6>
+      <button class="btn btn-sm btn-success" (click)="openMentorModal()">
+        + مُدرّب جديد
+      </button>
+    </div>
+
+    @if (mentorsEmails.length > 0) {
+    <table class="table table-sm table-bordered table-striped">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>البريد الإلكتروني</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (mentor of mentorsEmails; let i = $index; track mentor) {
+        <tr>
+          <td>{{ i + 1 }}</td>
+          <td>{{ mentor }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    }
+
+  </div>
+
+  <ng-template #loadingMentors>
+    <div class="text-center my-3">
+      <div class="spinner-border"></div>
+      <p class="mt-2">جاري تحميل المُدرّبين…</p>
+    </div>
+  </ng-template>
+  <!-- Empty State -->
+  <ng-template #noSections>
+    <div class="text-center text-muted mt-5">
+      <i class="bi bi-folder-x" style="font-size: 3rem;"></i>
+      <p class="mt-2">لا توجد أقسام مضافة بعد</p>
+    </div>
+  </ng-template>
+  <!-- Loading State -->
+
+  <ng-template #addMentorModal let-modal>
+    <div class="modal-header">
+      <h5 class="modal-title">إضافة مدرب</h5>
+      <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+    </div>
+    <form [formGroup]="addMentorForm" (ngSubmit)="submitAddMentor(modal)">
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">البريد الإلكتروني للمدرب</label>
+          <input id="mentorEmailInput" type="email" class="form-control" formControlName="email" />
+          <small class="text-danger" *ngIf="addMentorForm.get('email')?.invalid && addMentorForm.get('email')?.touched">
+            البريد الإلكتروني مطلوب ويجب أن يكون صحيحاً
+          </small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modal.dismiss()">إلغاء</button>
+        <button type="submit" class="btn btn-primary" [disabled]="addMentorForm.invalid">إضافة</button>
+      </div>
+    </form>
+  </ng-template>
+
+</div>
+
+<ng-template #loading>
+  <p>جاري التحميل...</p>
+</ng-template>
+
+<!-- Edit Section Modal -->
+<ng-template #editSectionModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">تعديل القسم</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <form [formGroup]="editSectionForm" (ngSubmit)="submitEditSection(modal)">
+    <div class="modal-body">
+      <div class="mb-3">
+        <label class="form-label">اسم القسم</label>
+        <input type="text" class="form-control" formControlName="sectionName" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">الترتيب</label>
+        <input type="number" class="form-control" formControlName="sectionIndex" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="modal.dismiss()">إلغاء</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editSectionForm.invalid">حفظ التعديلات</button>
+    </div>
+  </form>
+</ng-template>
+
+
+<!--section Modal -->
+<ng-template #sectionModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">إضافة قسم جديد</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <form [formGroup]="sectionForm" (ngSubmit)="onSubmit()">
+    <div class="modal-body">
+      <div class="mb-3">
+        <label class="form-label">اسم القسم</label>
+        <input type="text" class="form-control" formControlName="sectionName" />
+        <div class="text-danger"
+          *ngIf="sectionForm.get('sectionName')?.touched && sectionForm.get('sectionName')?.invalid">
+          <small>هذا الحقل مطلوب</small>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">الترتيب</label>
+        <input type="number" class="form-control" [value]="nextSectionIndexDisplay" readonly />
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" (click)="modal.dismiss()">إلغاء</button>
+      <button class="btn btn-primary" type="submit" [disabled]="sectionForm.invalid">حفظ</button>
+    </div>
+  </form>
+</ng-template>
+
+
+
+
+<!-- Modal Template -->
+<ng-template #contentModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">إضافة محتوى جديد</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+
+  <form [formGroup]="contentForm" (ngSubmit)="submitContent(modal)">
+    <div class="modal-body">
+
+      <div class="mb-3">
+        <label class="form-label">العنوان</label>
+        <input class="form-control" formControlName="title" />
+        <div class="text-danger" *ngIf="contentForm.get('title')?.touched && contentForm.get('title')?.invalid">
+          <small>هذا الحقل مطلوب</small>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">شرط النجاح</label>
+        <select class="form-select" formControlName="contentPassingRequirement"
+          (change)="onPassingRequirementChange($event)">
+          <option *ngFor="let req of sharedService.passingRequirements" [value]="req.value">{{ req.label }}</option>
+        </select>
+        <div class="text-danger"
+          *ngIf="contentForm.get('contentPassingRequirement')?.touched && contentForm.get('contentPassingRequirement')?.invalid">
+          <small>اختر شرط النجاح</small>
+        </div>
+      </div>
+
+      <!-- Exam Questions Hint (when Exam requirement is selected in create form) -->
+      <div class="mb-3 exam-actions-card"
+        *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Exam">
+        <div class="exam-actions-inner">
+          <div class="exam-actions-text">
+            <i class="bx bx-list-check exam-actions-icon"></i>
+            <div>
+              <h4 class="exam-actions-title">بنك أسئلة الامتحان</h4>
+              <p class="exam-actions-desc">
+                بعد حفظ المحتوى سيتم توجيهك تلقائياً إلى صفحة إضافة أسئلة الامتحان ليتمكن الطالب من الاجتياز.
+              </p>
+            </div>
+          </div>
+          <span class="exam-actions-badge">
+            <i class="bx bx-time-five"></i>
+            بعد الحفظ
+          </span>
+        </div>
+      </div>
+
+      <div class="mb-3"
+        *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Exam || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.AiExam || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay">
+        <label class="form-label">نسبه النجاح </label>
+        <input type="number" class="form-control" formControlName="passingMark" />
+        <div class="text-danger"
+          *ngIf="contentForm.get('passingMark')?.touched && contentForm.get('passingMark')?.invalid">
+          <small *ngIf="contentForm.get('passingMark')?.errors?.['required']">
+            هذا الحقل مطلوب
+          </small>
+          <small *ngIf="contentForm.get('passingMark')?.errors?.['min']">
+            لا يمكن أن تكون النسبة أقل من 0
+          </small>
+          <small *ngIf="contentForm.get('passingMark')?.errors?.['max']">
+            لا يمكن أن تتجاوز النسبة 100
+          </small>
+        </div>
+      </div>
+
+      <!-- نص التعليمات للمدرب عند اختيار شرط النجاح يدوي أو تعليق -->
+      <div class="mb-3 manual-instructions-box"
+        *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Manually || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Comment || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay">
+        <label class="form-label">
+          <i class="bx bx-message-edit"></i>
+          نص التعليمات للمتدرب 
+          <span class="text-danger" *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Manually">*</span>
+        </label>
+        <textarea class="form-control" formControlName="manualPassingInstructions" rows="3"
+          [placeholder]="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Comment ? 'مثال: اكتب تعليقاً يوضح ما تعلمته من هذا الدرس...' : contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay ? 'مثال: اكتب تعليمات نظام CPS للحوار التقييمي...' : 'مثال: اكتب ملخصاً لما تعلمته في هذا الدرس...'"
+          maxlength="1000"></textarea>
+        <small class="text-muted d-block mt-1">هذا النص سيظهر للمتدرب كتعليمات لاجتياز المحتوى</small>
+        <div class="text-danger"
+          *ngIf="contentForm.get('manualPassingInstructions')?.touched && contentForm.get('manualPassingInstructions')?.invalid">
+          <small *ngIf="contentForm.get('manualPassingInstructions')?.errors?.['required']">هذا الحقل مطلوب</small>
+          <small *ngIf="contentForm.get('manualPassingInstructions')?.errors?.['maxlength']">الحد الأقصى 1000 حرف</small>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">نوع المحتوى</label>
+        <select (change)="onContentTypeChange($event)" class="form-select" formControlName="contentType">
+          <option *ngFor="let type of sharedService.contentTypes" [value]="type.value">{{ type.label }}</option>
+        </select>
+        <div class="text-danger"
+          *ngIf="contentForm.get('contentType')?.touched && contentForm.get('contentType')?.invalid">
+          <small>اختر نوع المحتوى</small>
+        </div>
+      </div>
+
+      <div class="mb-3"
+        *ngIf="(contentForm.get('contentType')?.value == ContentType.File || contentForm.get('contentType')?.value == ContentType.Image) && contentForm.get('contentType')?.value != null">
+        <label class="form-label">{{ contentForm.get('contentType')?.value == ContentType.Image ? 'الصورة' : 'الملف' }}</label>
+        <input type="file" class="form-control" (change)="onFileSelected($event)" [accept]="contentForm.get('contentType')?.value == ContentType.Image ? 'image/*' : ''">
+        <div *ngIf="fileError" class="text-danger mt-1">{{ fileError }}</div>
+        <!-- Image Preview -->
+        <div *ngIf="imagePreviewUrl" class="mt-2 text-center">
+          <img [src]="imagePreviewUrl" alt="معاينة الصورة" style="max-width: 100%; max-height: 300px; border-radius: 8px; border: 1px solid #ddd;" />
+        </div>
+      </div>
+
+      <div class="mb-3"
+        *ngIf="contentForm.get('contentType')?.value != ContentType.File && contentForm.get('contentType')?.value != ContentType.Image && contentForm.get('contentType')?.value != ContentType.Text && contentForm.get('contentType')?.value != null">
+        <label class="form-label">الرابط</label>
+        <input class="form-control" formControlName="contentUrl" />
+        <div class="text-danger"
+          *ngIf="contentForm.get('contentUrl')?.touched && contentForm.get('contentUrl')?.invalid">
+          <small>الرابط غير صالح</small>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">الجهد المطلوب (اختياري)</label>
+        <input class="form-control" formControlName="requiredEffort" placeholder="مثال: مرتفع / متوسط / منخفض" />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">عدد الدقائق</label>
+        <input type="number" class="form-control" formControlName="minutes" />
+        <div class="text-danger" *ngIf="contentForm.get('minutes')?.touched && contentForm.get('minutes')?.invalid">
+          <small>عدد الدقائق مطلوب ويجب أن يكون أكبر من 0</small>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">الترتيب</label>
+        <input type="number" class="form-control" [value]="nextContentIndexDisplay" readonly />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">نص المحتوى {{ contentForm.get('isAiChatEnabled')?.value || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.AiExam || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay ? '(مطلوب)' : '(اختياري)' }}</label>
+        <div class="alert alert-warning mb-2" role="alert" *ngIf="contentForm.get('isAiChatEnabled')?.value || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.AiExam || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay">
+          <small>
+            ⚠️ تنبيه: كن حذراً مع محتوى النص المدخل، حيث سيعتمد الذكاء الاصطناعي على هذه البيانات في استجاباته
+          </small>
+        </div>
+        <textarea class="form-control" formControlName="textContent" rows="3"></textarea>
+        <div class="text-danger" *ngIf="contentForm.get('textContent')?.touched && contentForm.get('textContent')?.invalid">
+          <small>نص المحتوى مطلوب لأن التقييم أو الذكاء الاصطناعي يعتمد عليه</small>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+          <span style="display:inline-flex; align-items:center; gap:4px; background:#e8f5e9; color:#2e7d32; padding:3px 9px; border-radius:20px; font-size:11px;">
+            <i class="bx bx-hide"></i> لا يراه المتعلم
+          </span>
+          <span style="display:inline-flex; align-items:center; gap:4px; background:#e3f2fd; color:#1565c0; padding:3px 9px; border-radius:20px; font-size:11px;">
+            <i class="bx bx-brain"></i> يُستخدم في الذكاء الاصطناعي
+          </span>
+        </div>
+      </div>
+
+      <!-- Description & Audio Section -->
+      <div class="mb-3">
+        <label class="form-label">وصف المحتوى (اختياري)</label>
+        <textarea class="form-control" [(ngModel)]="contentDescription" [ngModelOptions]="{standalone: true}" rows="3" placeholder="أدخل وصفاً للمحتوى..."></textarea>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+          <span style="display:inline-flex; align-items:center; gap:4px; background:#fff8e1; color:#e65100; padding:3px 9px; border-radius:20px; font-size:11px;">
+            <i class="bx bx-show"></i> يراه المتعلم
+          </span>
+          <span style="display:inline-flex; align-items:center; gap:4px; background:#fce4ec; color:#880e4f; padding:3px 9px; border-radius:20px; font-size:11px;">
+            <i class="bx bx-x-circle"></i> لا يُستخدم في الذكاء الاصطناعي
+          </span>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">شرح صوتي (اختياري)</label>
+        <div class="audio-controls">
+          <!-- Record / Upload buttons -->
+          <div *ngIf="!isRecording && !recordedAudioUrl && !contentAudioFile" class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-danger btn-sm" (click)="startRecording()">
+              <i class="bx bx-microphone"></i> تسجيل صوتي
+            </button>
+            <span class="text-muted">أو</span>
+            <label class="btn btn-outline-secondary btn-sm mb-0" for="contentAudioInput">
+              <i class="bx bx-upload"></i> رفع ملف صوتي
+            </label>
+            <input type="file" id="contentAudioInput" class="d-none" (change)="onContentAudioSelected($event)" accept="audio/*" />
+          </div>
+
+          <!-- Recording in Progress -->
+          <div *ngIf="isRecording" class="d-flex align-items-center gap-2">
+            <span class="badge bg-danger">
+              <i class="bx bx-radio-circle-marked bx-flashing"></i> جاري التسجيل... {{ recordingTime }}
+            </span>
+            <button type="button" class="btn btn-outline-dark btn-sm" (click)="stopRecording()">
+              <i class="bx bx-stop"></i> إيقاف
+            </button>
+          </div>
+
+          <!-- Recorded Audio Preview -->
+          <div *ngIf="recordedAudioUrl && !isRecording" class="d-flex align-items-center gap-2">
+            <audio controls [src]="recordedAudioUrl" style="height: 36px;"></audio>
+            <button type="button" class="btn btn-outline-danger btn-sm" (click)="removeRecordedAudio()">
+              <i class="bx bx-x"></i>
+            </button>
+          </div>
+
+          <!-- Uploaded Audio File -->
+          <div *ngIf="contentAudioFile && !recordedAudioUrl && !isRecording" class="d-flex align-items-center gap-2">
+            <span class="text-muted"><i class="bx bx-music"></i> {{ contentAudioFile.name }}</span>
+            <button type="button" class="btn btn-outline-danger btn-sm" (click)="removeRecordedAudio()">
+              <i class="bx bx-x"></i>
+            </button>
+          </div>
+        </div>
+        <div *ngIf="contentAudioError" class="text-danger mt-1">{{ contentAudioError }}</div>
+      </div>
+
+      <!-- Chat Features Section -->
+      <div class="mb-3">
+        <label class="form-label d-block mb-3">المميزات</label>
+
+        <!-- AI Chat Toggle -->
+        <div class="d-flex justify-content-between align-items-center p-3 mb-2 border rounded">
+          <div class="d-flex align-items-center">
+            <i class="bx bx-bot fs-4 text-primary me-2"></i>
+            <div>
+              <div class="fw-semibold">الدردشة مع الذكاء الاصطناعي</div>
+              <small class="text-muted">السماح للطلاب بطرح الأسئلة على المساعد الذكي</small>
+            </div>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" formControlName="isAiChatEnabled"
+              style="cursor: pointer;">
+          </div>
+        </div>
+
+        <!-- Instructor Chat Toggle -->
+        <div class="d-flex justify-content-between align-items-center p-3 border rounded">
+          <div class="d-flex align-items-center">
+            <i class="bx bx-user fs-4 text-primary me-2"></i>
+            <div>
+              <div class="fw-semibold">الدردشة مع المدرب</div>
+              <small class="text-muted">السماح للطلاب بالتواصل المباشر مع المدرب</small>
+            </div>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" formControlName="isInstructorChatEnabled"
+              style="cursor: pointer;" (change)="onInstructorChatToggle($event)" id="instructorChatToggle">
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" (click)="modal.dismiss()">إلغاء</button>
+      <button class="btn btn-primary" type="submit" [disabled]="contentForm.invalid || fileError != null">حفظ</button>
+    </div>
+  </form>
+</ng-template>

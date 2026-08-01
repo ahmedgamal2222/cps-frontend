@@ -1,0 +1,267 @@
+$primary: #ff5d22;
+$primary-dark: darken(#ff5d22, 10%);
+$primary-light: rgba(255, 93, 34, 0.08);
+$gray-50: #f9fafb;
+$gray-100: #f3f4f6;
+$gray-300: #d1d5db;
+$gray-500: #6b7280;
+$gray-700: #374151;
+$gray-900: #111827;
+$danger: #ef4444;
+$radius: 12px;
+
+// ── Page Shell ─────────────────────────────────────────────────────
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  direction: rtl;
+  font-family: var(--fontFamily);
+  padding-top: 80px;
+
+  @media (max-width: 767px) {
+    padding-top: 70px;
+  }
+}
+
+.login-container {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+}
+
+// ── Panels ──────────────────────────────────────────────────────────
+.login-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &--visual {
+    position: relative;
+    background: #fff;
+    overflow: hidden;
+    padding: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    @media (max-width: 991px) { display: none; }
+
+    .visual-illustration {
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      border-radius: 16px;
+      object-fit: cover;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  &--form {
+    background: $gray-50;
+    padding: 2rem 1.5rem;
+    @media (max-width: 991px) { background: #fff; }
+  }
+}
+
+// ── Form Card ────────────────────────────────────────────────────────
+.form-card {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+  padding: 2.5rem 2rem;
+  width: 100%;
+  max-width: 440px;
+
+  @media (max-width: 480px) {
+    padding: 2rem 1.25rem;
+    border-radius: 16px;
+  }
+
+  &__head {
+    text-align: center;
+    margin-bottom: 2rem;
+
+    .form-card__icon {
+      width: 64px;
+      height: 64px;
+      background: $primary-light;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      i { font-size: 2rem; color: $primary; }
+    }
+
+    h3 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: $gray-900;
+      margin: 0 0 0.4rem;
+    }
+
+    p {
+      font-size: 0.92rem;
+      color: $gray-500;
+      margin: 0;
+    }
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: 1.75rem;
+    font-size: 0.9rem;
+    color: $gray-500;
+
+    a {
+      color: $primary;
+      font-weight: 700;
+      text-decoration: none;
+      transition: color 0.2s;
+      &:hover { color: $primary-dark; }
+    }
+  }
+}
+
+// ── Field Group ───────────────────────────────────────────────────────
+.field-group {
+  margin-bottom: 1.25rem;
+
+  .field-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: $gray-700;
+    margin-bottom: 0.45rem;
+  }
+
+  .field-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    .field-icon {
+      position: absolute;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      color: $gray-500;
+      transition: color 0.2s;
+      i { font-size: 1.15rem; }
+    }
+
+    .field-input {
+      width: 100%;
+      height: 52px;
+      padding: 0 2.75rem 0 3rem;
+      border: 1.5px solid $gray-300;
+      border-radius: $radius;
+      font-size: 0.95rem;
+      font-family: var(--fontFamily);
+      color: $gray-900;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+
+      &::placeholder { color: #b0b7c0; }
+
+      &:focus {
+        border-color: $primary;
+        box-shadow: 0 0 0 3px rgba(255, 93, 34, 0.12);
+      }
+    }
+
+    .field-toggle {
+      position: absolute;
+      left: 12px;
+      background: none;
+      border: none;
+      padding: 0.25rem;
+      cursor: pointer;
+      color: $gray-500;
+      display: flex;
+      align-items: center;
+      transition: color 0.2s;
+      i { font-size: 1.15rem; }
+      &:hover { color: $primary; }
+    }
+  }
+
+  &--error {
+    .field-input {
+      border-color: $danger;
+      &:focus { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12); }
+    }
+    .field-icon { color: $danger !important; }
+  }
+
+  .field-error {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+    font-size: 0.82rem;
+    color: $danger;
+    i { font-size: 1rem; flex-shrink: 0; }
+  }
+}
+
+// ── Submit Button ───────────────────────────────────────────────────
+.submit-btn {
+  width: 100%;
+  height: 52px;
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: linear-gradient(135deg, $primary, $primary-dark);
+  color: #fff;
+  border: none;
+  border-radius: $radius;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: var(--fontFamily);
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(255, 93, 34, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s;
+
+  i { font-size: 1.25rem; }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 93, 34, 0.42);
+  }
+
+  &:active:not(:disabled) { transform: translateY(0); }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+}
+
+.forgot-link-row {
+  display: flex;
+  justify-content: flex-start;
+  margin: 0.25rem 0 0.85rem;
+
+  a {
+    color: $primary;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      color: $primary-dark;
+      text-decoration: underline;
+    }
+  }
+}

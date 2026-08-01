@@ -1,0 +1,442 @@
+<app-inner-page-banner [pageTitle]="'طلاب الدوره التدريبيه'"></app-inner-page-banner>
+
+<div class="course-students-container">
+  <!-- Header Section -->
+  <div class="header-section">
+    <div class="header-content">
+      <h2 class="page-title">
+        <i class="bx bx-group"></i>
+        طلاب الدورة
+        <span class="students-count" *ngIf="students.length > 0">({{ students.length }})</span>
+      </h2>
+      <p class="page-subtitle">إدارة ومتابعة تقدم الطلاب في الدورة التدريبية</p>
+    </div>
+    
+    <div class="header-actions">
+      <button 
+        class="refresh-btn"
+        (click)="loadStudents()" 
+        [disabled]="loading"
+        [class.loading]="loading">
+        <i class="bx" [class.bx-refresh]="!loading" [class.bx-loader-alt]="loading"></i>
+        تحديث البيانات
+      </button>
+    </div>
+  </div>
+
+  <!-- Search & Filter Section -->
+  <div class="search-filter-section" *ngIf="students.length > 0">
+    <div class="search-box">
+      <i class="bx bx-search"></i>
+      <input 
+        type="text" 
+        [(ngModel)]="searchQuery" 
+        (ngModelChange)="onSearchChange()"
+        placeholder="بحث بالاسم، البريد الإلكتروني أو العضوية..."
+        class="search-input" />
+      <button *ngIf="searchQuery" class="clear-search-btn" (click)="searchQuery = ''; onSearchChange()">
+        <i class="bx bx-x"></i>
+      </button>
+    </div>
+
+    <div class="sort-controls">
+      <button 
+        class="sort-btn intervention-filter-btn" 
+        [class.active]="showOnlyIntervention"
+        (click)="toggleInterventionFilter()">
+        <i class="bx bx-error-circle"></i>
+        يحتاج تدخل
+        <span class="intervention-count-badge" *ngIf="interventionCount > 0">{{ interventionCount }}</span>
+      </button>
+
+      <button 
+        class="sort-btn" 
+        [class.active]="sortField === 'progress'"
+        (click)="toggleSort('progress')">
+        <i class="bx bx-bar-chart-alt-2"></i>
+        نسبة الإنجاز
+        <i *ngIf="sortField === 'progress'" class="bx" 
+           [class.bx-sort-up]="sortDirection === 'asc'" 
+           [class.bx-sort-down]="sortDirection === 'desc'"></i>
+      </button>
+
+      <button 
+        class="sort-btn" 
+        [class.active]="sortField === 'name'"
+        (click)="toggleSort('name')">
+        <i class="bx bx-sort-a-z"></i>
+        الاسم
+        <i *ngIf="sortField === 'name'" class="bx" 
+           [class.bx-sort-up]="sortDirection === 'asc'" 
+           [class.bx-sort-down]="sortDirection === 'desc'"></i>
+      </button>
+
+      <button *ngIf="sortField || searchQuery || showOnlyIntervention" class="sort-btn clear-btn" (click)="showOnlyIntervention = false; clearFilters()">
+        <i class="bx bx-reset"></i>
+        مسح الفلاتر
+      </button>
+    </div>
+
+    <div class="filter-results-info" *ngIf="searchQuery || sortField || showOnlyIntervention">
+      <span>عرض {{ filteredStudents.length }} من {{ students.length }} طالب</span>
+      <span *ngIf="showOnlyIntervention" class="filter-active-tag">
+        <i class="bx bx-error-circle"></i> يحتاج تدخل
+      </span>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  <div *ngIf="error" class="alert-error" role="alert">
+    <i class="bx bx-error-circle"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading && students.length === 0" class="loading-state">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+    </div>
+    <h3>جاري تحميل بيانات الطلاب...</h3>
+    <p>يرجى الانتظار قليلاً</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && students.length === 0 && !error" class="empty-state">
+    <div class="empty-icon">
+      <i class="bx bx-user-x"></i>
+    </div>
+    <h3>لا يوجد طلاب مسجلين</h3>
+    <p>لم يتم العثور على أي طلاب في هذه الدورة</p>
+  </div>
+
+  <!-- Students Grid -->
+  <div *ngIf="filteredStudents.length > 0" class="students-grid">
+    <div 
+      *ngFor="let student of filteredStudents; let i = index; trackBy: trackByStudentId" 
+      class="student-card"
+      [class.loading-overlay]="loading"
+      [class.needs-intervention]="needsIntervention(student.userId)"
+      [style.--stagger-index]="i">
+      
+      <!-- Intervention Alert Banner -->
+      <div class="intervention-banner" *ngIf="needsIntervention(student.userId)">
+        <div class="intervention-banner-content">
+          <i class="bx bx-error-circle"></i>
+          <span>يحتاج تدخل المدرب</span>
+          <span class="intervention-requirement" *ngIf="getInterventionInfo(student.userId) as info">
+            — {{ info.passingRequirement }}
+          </span>
+        </div>
+        <div class="intervention-chat-indicator" *ngIf="getInterventionInfo(student.userId)?.hasUnreadChat">
+          <i class="bx bx-message-dots bx-tada"></i>
+          <span>رسائل جديدة</span>
+        </div>
+      </div>
+
+      <!-- Student Avatar & Basic Info -->
+      <div class="student-header">
+        <div class="student-avatar">
+          <i class="bx bx-user"></i>
+        </div>
+        
+        <div class="student-info">
+          <h3 class="student-name">{{ student.arName }}</h3>
+          <p class="student-email">
+            <i class="bx bx-envelope"></i>
+            {{ student.email }}
+          </p>
+          <p class="student-member-code">
+            <i class="bx bx-id-card"></i>
+            <ng-container *ngIf="student.memberCode; else noMemberCode">
+              {{ student.memberCode }}
+            </ng-container>
+            <ng-template #noMemberCode>
+              <span class="no-member-code-text">ليس لديه رقم عضوية</span>
+            </ng-template>
+          </p>
+        </div>
+
+        
+      </div>
+
+      <!-- Progress Section -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span class="progress-label">نسبة التقدم في البرنامج</span>
+          <span class="progress-percentage">{{ student.progressPercentage }}%</span>
+        </div>
+        
+        <div class="progress-bar-container">
+          <div 
+            class="progress-bar" 
+            [class]="getProgressClass(student.progressPercentage)"
+            [style.width.%]="student.progressPercentage">
+            <div class="progress-shine"></div>
+          </div>
+        </div>
+        
+        <div class="progress-status">
+          <span [class]="getProgressClass(student.progressPercentage)">
+            {{ getProgressText(student.progressPercentage) }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Last Content Section -->
+      <div class="content-section">
+        <div class="content-header">
+          <i class="bx bx-book-open"></i>
+          <span class="content-label">آخر محتوى تم دراسته</span>
+        </div>
+        
+        <div class="content-details">
+          <h4 class="content-title">{{ student.lastContent.title || 'لم يتم البدء بعد' }}</h4>
+          
+          <div class="requirement-badge" *ngIf="student.lastContent?.passingRequirements">
+            <span [class]="getPassingRequirementClass(student.lastContent.passingRequirements)">
+              <i class="bx" 
+                 [class.bx-check-circle]="student.lastContent.passingRequirements === ContentPassingRequirement.None"
+                 [class.bx-edit-alt]="student.lastContent.passingRequirements === ContentPassingRequirement.Exam"
+                 [class.bx-message-square-dots]="student.lastContent.passingRequirements === ContentPassingRequirement.Comment"
+                 [class.bx-hand]="student.lastContent.passingRequirements === ContentPassingRequirement.Manually">
+              </i>
+              {{ getPassingRequirementText(student.lastContent.passingRequirements) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions Section -->
+      <!-- بعد content-section، قبل actions-section -->
+<div class="coach-note-section">
+  <div class="note-header">
+    <i class="bx bx-note"></i>
+    <span>ملاحظة المدرب</span>
+  </div>
+
+  <!-- Edit Mode -->
+  <div *ngIf="editingNoteForStudent === student.userId; else noteDisplay">
+    <textarea 
+      [(ngModel)]="tempNote" 
+      rows="3" 
+      class="note-textarea" 
+      placeholder="اكتب ملاحظة تساعدك في متابعة الطالب ...">
+    </textarea>
+    <div class="note-actions">
+      <button class="save-note-btn" (click)="saveNote(student)">
+        <i class="bx bx-check"></i> حفظ
+      </button>
+      <button class="cancel-note-btn" (click)="cancelNote()">
+        <i class="bx bx-x"></i> إلغاء
+      </button>
+    </div>
+  </div>
+
+  <!-- Display Mode -->
+  <ng-template #noteDisplay>
+    <div class="note-display" (click)="openNoteEditor(student)">
+      <div class="note-text">
+        <ng-container *ngIf="student.coachNote; else noNote">
+          {{ student.coachNote }}
+        </ng-container>
+        <ng-template #noNote>
+          <span class="no-note-text">اضغط لإضافة ملاحظة...</span>
+        </ng-template>
+      </div>
+      <div class="note-edit-icon">
+        <i class="bx bx-edit-alt"></i>
+      </div>
+    </div>
+  </ng-template>
+</div>
+
+<!-- Actions Section -->
+<div class="actions-section" [class.two-actions]="!shouldShowPassButton(student)">
+  <button 
+    *ngIf="shouldShowPassButton(student)"
+    class="action-btn pass-btn"
+    (click)="passStudent(student)"
+    [disabled]="loading"
+    title="نجاح الطالب">
+    <i class="bx bx-check"></i>
+    <span>نجاح الطالب</span>
+  </button>
+
+  <button 
+    class="action-btn chat-btn"
+    (click)="openChat(student.userId, student.lastContent.id || 0)"
+    title="الدردشة مع الطالب">
+    <i class="bx bx-message-dots"></i>
+    <span>دردشة</span>
+  </button>
+
+  <ng-container *ngIf="isCoach(student)">
+    <button 
+      class="action-btn demote-btn"
+      (click)="demoteToMember(student)"
+      [disabled]="loading"
+      title="إلغاء الترقية للعضو">
+      <i class="bx bx-user-minus"></i>
+      <span>إلغاء الترقية للعضو</span>
+    </button>
+  </ng-container>
+  <ng-container *ngIf="!isCoach(student)">
+    <button 
+      class="action-btn promote-btn"
+      (click)="promoteToCoach(student)"
+      [disabled]="loading"
+      title="ترقية لمدرب">
+      <i class="bx bx-star"></i>
+      <span>ترقية لمدرب</span>
+    </button>
+  </ng-container>
+
+  <button
+    class="action-btn enroll-btn"
+    (click)="openEnrollModal(student)"
+    title="إضافة لحقيبة أخرى">
+    <i class="bx bx-transfer"></i>
+    <span>إضافة لحقيبة</span>
+  </button>
+
+  <button
+    *ngIf="!student.memberCode"
+    class="action-btn member-code-btn"
+    (click)="openMemberCodeModal(student)"
+    title="تحديث رقم العضوية">
+    <i class="bx bx-id-card"></i>
+    <span>تحديث رقم العضوية</span>
+  </button>
+
+  <button
+    class="action-btn unsubscribe-btn"
+    (click)="unsubscribeStudent(student)"
+    [disabled]="unsubscribingStudentId === student.userId"
+    title="إلغاء الاشتراك">
+    <i class="bx" [ngClass]="unsubscribingStudentId === student.userId ? 'bx-loader-alt bx-spin' : 'bx-user-x'"></i>
+    <span>{{ unsubscribingStudentId === student.userId ? 'جاري...' : 'إلغاء الاشتراك' }}</span>
+  </button>
+</div>
+
+      <!-- Loading Overlay -->
+      <div *ngIf="loading" class="card-loading-overlay">
+        <div class="card-spinner"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     Enroll in Another Program Modal
+     ══════════════════════════════════════════════════════════ -->
+<div class="enroll-modal-backdrop" *ngIf="enrollModalStudent" (click)="closeEnrollModal()">
+  <div class="enroll-modal" (click)="$event.stopPropagation()">
+
+    <div class="enroll-modal__header">
+      <div class="enroll-modal__icon">
+        <i class="bx bx-transfer"></i>
+      </div>
+      <div class="enroll-modal__header-text">
+        <h3 class="enroll-modal__title">إضافة الطالب لحقيبة أخرى</h3>
+        <p class="enroll-modal__subtitle">
+          <i class="bx bx-user"></i>
+          {{ enrollModalStudent.arName }}
+        </p>
+      </div>
+      <button class="enroll-modal__close" (click)="closeEnrollModal()">
+        <i class="bx bx-x"></i>
+      </button>
+    </div>
+
+    <div class="enroll-modal__body">
+      <label class="enroll-modal__label">رقم الحقيبة</label>
+      <div class="enroll-modal__input-wrap">
+        <i class="bx bx-hash enroll-modal__input-icon"></i>
+        <input
+          type="number"
+          class="enroll-modal__input"
+          [(ngModel)]="enrollProgramId"
+          placeholder="أدخل رقم الحقيبة…"
+          min="1"
+          (keyup.enter)="submitEnroll()" />
+      </div>
+      <p class="enroll-modal__hint">
+        <i class="bx bx-info-circle"></i>
+        يجب أن تكون مدرباً أو منتوراً في الحقيبة المحددة
+      </p>
+      <div class="enroll-modal__error" *ngIf="enrollError">
+        <i class="bx bx-error-circle"></i>
+        {{ enrollError }}
+      </div>
+    </div>
+
+    <div class="enroll-modal__footer">
+      <button class="enroll-modal__btn enroll-modal__btn--cancel" (click)="closeEnrollModal()">
+        <i class="bx bx-x"></i> إلغاء
+      </button>
+      <button
+        class="enroll-modal__btn enroll-modal__btn--confirm"
+        (click)="submitEnroll()"
+        [disabled]="!enrollProgramId || enrollLoading">
+        <i class="bx" [ngClass]="enrollLoading ? 'bx-loader-alt bx-spin' : 'bx-check'"></i>
+        {{ enrollLoading ? 'جاري الإضافة…' : 'إضافة الطالب' }}
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     Member Code Modal
+     ══════════════════════════════════════════════════════════ -->
+<div class="enroll-modal-backdrop" *ngIf="memberCodeModalStudent" (click)="closeMemberCodeModal()">
+  <div class="enroll-modal" (click)="$event.stopPropagation()">
+
+    <div class="enroll-modal__header">
+      <div class="enroll-modal__icon">
+        <i class="bx bx-id-card"></i>
+      </div>
+      <div class="enroll-modal__header-text">
+        <h3 class="enroll-modal__title">تحديث رقم العضوية</h3>
+        <p class="enroll-modal__subtitle">
+          <i class="bx bx-user"></i>
+          {{ memberCodeModalStudent.arName }}
+        </p>
+      </div>
+      <button class="enroll-modal__close" (click)="closeMemberCodeModal()">
+        <i class="bx bx-x"></i>
+      </button>
+    </div>
+
+    <div class="enroll-modal__body">
+      <label class="enroll-modal__label">رقم العضوية</label>
+      <div class="enroll-modal__input-wrap">
+        <i class="bx bx-hash enroll-modal__input-icon"></i>
+        <input
+          type="text"
+          class="enroll-modal__input"
+          [(ngModel)]="memberCodeInput"
+          placeholder="أدخل رقم العضوية…"
+          (keyup.enter)="submitMemberCode()" />
+      </div>
+      <div class="enroll-modal__error" *ngIf="memberCodeError">
+        <i class="bx bx-error-circle"></i>
+        {{ memberCodeError }}
+      </div>
+    </div>
+
+    <div class="enroll-modal__footer">
+      <button class="enroll-modal__btn enroll-modal__btn--cancel" (click)="closeMemberCodeModal()">
+        <i class="bx bx-x"></i> إلغاء
+      </button>
+      <button
+        class="enroll-modal__btn enroll-modal__btn--confirm"
+        (click)="submitMemberCode()"
+        [disabled]="!memberCodeInput.trim() || memberCodeLoading">
+        <i class="bx" [ngClass]="memberCodeLoading ? 'bx-loader-alt bx-spin' : 'bx-check'"></i>
+        {{ memberCodeLoading ? 'جاري الحفظ…' : 'حفظ' }}
+      </button>
+    </div>
+
+  </div>
+</div>

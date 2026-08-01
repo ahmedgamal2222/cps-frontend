@@ -1,0 +1,243 @@
+$primary: #ff5d22;
+$primary-light: rgba(255, 93, 34, 0.08);
+$border-radius: 16px;
+$shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+
+.dashboard-wrapper {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 5rem 1.5rem 3rem;
+  direction: rtl;
+
+  @media (max-width: 768px) {
+    padding: 4rem 1rem 2rem;
+  }
+}
+
+.dashboard-card {
+  background: #fff;
+  border-radius: $border-radius;
+  box-shadow: $shadow;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  height: 100%;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    background: linear-gradient(135deg, $primary-light, transparent);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+
+    .header-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: $primary;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      i {
+        font-size: 1.3rem;
+        color: #fff;
+      }
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #221638;
+  }
+
+  &__body {
+    padding: 1.5rem;
+  }
+}
+
+// ── Coupon Management ─────────────────────────────────────
+.coupon-create-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+
+  .coupon-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 140px;
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    input, select {
+      padding: 8px 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: white;
+      transition: border-color 0.2s;
+
+      &:focus {
+        outline: none;
+        border-color: $primary;
+        box-shadow: 0 0 0 3px rgba(255,93,34,0.1);
+      }
+    }
+
+    &.coupon-field-btn {
+      justify-content: flex-end;
+    }
+  }
+}
+
+.btn-add-coupon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  background: $primary;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.2s;
+
+  i { font-size: 1.1rem; }
+
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.empty-coupons {
+  text-align: center;
+  color: #9ca3af;
+  padding: 24px 0;
+  font-size: 0.9rem;
+}
+
+.coupon-table-wrap {
+  overflow-x: auto;
+}
+
+.coupon-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  direction: rtl;
+
+  th, td {
+    padding: 10px 14px;
+    text-align: right;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  th {
+    background: #f9fafb;
+    font-weight: 700;
+    color: #374151;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  tbody tr:hover {
+    background: #fafafa;
+  }
+
+  .coupon-code {
+    font-family: 'Monaco', 'Courier New', monospace;
+    background: #f3f4f6;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px dashed #d1d5db;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #1e293b;
+  }
+
+  .badge-type {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+
+    &.free {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    &.discount {
+      background: #fef9c3;
+      color: #92400e;
+    }
+  }
+
+  .status-badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: #fee2e2;
+    color: #b91c1c;
+
+    &.active {
+      background: #dcfce7;
+      color: #15803d;
+    }
+  }
+
+  .action-btns {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .icon-btn {
+    padding: 5px 9px;
+    border: 1px solid #e5e7eb;
+    background: white;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+
+    &.toggle:hover {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+
+    &.danger:hover {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #ef4444;
+    }
+  }
+}

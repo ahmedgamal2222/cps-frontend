@@ -1,0 +1,70 @@
+<div class="my-certificates-area ptb-100">
+  <div class="container">
+
+    <div class="section-title text-center mb-5">
+      <h2>شهاداتي</h2>
+      <p>يمكنك تحميل شهادات البرامج التي أتممتها من هذه الصفحة</p>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="text-center py-5">
+      <i class="bx bx-loader-alt bx-spin fs-1 text-primary"></i>
+      <p class="mt-3">جاري تحميل الشهادات...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && completedCourses.length === 0" class="empty-state text-center py-5">
+      <i class="bx bx-award empty-icon"></i>
+      <h4 class="mt-4">لا توجد شهادات بعد</h4>
+      <p class="text-muted">أكمل أحد برامجك للحصول على شهادتك</p>
+      <a routerLink="/subscriptions" class="btn btn-primary mt-3">عرض اشتراكاتي</a>
+    </div>
+
+    <!-- Certificates Grid -->
+    <div *ngIf="!isLoading && completedCourses.length > 0" class="row g-4">
+      <div class="col-lg-4 col-md-6" *ngFor="let course of completedCourses">
+        <div class="certificate-card">
+
+          <div class="certificate-header">
+            <div class="medal-icon">
+              <i class="bx bxs-award"></i>
+            </div>
+            <div class="program-thumbnail" *ngIf="course.thumbnail">
+              <img [src]="course.thumbnail" [alt]="course.title" />
+            </div>
+          </div>
+
+          <div class="certificate-body">
+            <h5 class="program-title">{{ course.title }}</h5>
+            <p class="instructor" *ngIf="course.instructor">
+              <i class="bx bx-user-check me-1"></i>
+              {{ course.instructor }}
+            </p>
+            <p class="completed-date" *ngIf="course.completedDate">
+              <i class="bx bx-calendar-check me-1"></i>
+              تاريخ الإتمام: {{ course.completedDate | date: 'yyyy/MM/dd' }}
+            </p>
+
+            <div class="certificate-badge">
+              <i class="bx bxs-check-circle me-1"></i>
+              تم الإتمام بنجاح
+            </div>
+          </div>
+
+          <div class="certificate-footer">
+            <button
+              class="btn btn-download w-100"
+              (click)="downloadCertificate(course)"
+              [disabled]="isDownloading(course.id)">
+              <i class="bx bx-download me-2" *ngIf="!isDownloading(course.id)"></i>
+              <i class="bx bx-loader-alt bx-spin me-2" *ngIf="isDownloading(course.id)"></i>
+              {{ isDownloading(course.id) ? 'جاري التحميل...' : 'تحميل الشهادة' }}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

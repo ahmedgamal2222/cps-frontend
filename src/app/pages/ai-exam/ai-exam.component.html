@@ -1,0 +1,122 @@
+<div class="ai-exam-container" style="margin-top: 100px;">
+  <!-- AI Header -->
+  <div class="ai-header">
+    <div class="ai-avatar">
+      <div class="ai-brain">
+        <div class="brain-pulse" [class.thinking]="isThinking"></div>
+        <i class='bx bx-bot'></i>
+      </div>
+    </div>
+    <h1 class="ai-title">المساعد الذكي للتعلم</h1>
+    <div class="progress-indicator" *ngIf="examState === 'question'">
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progressPercentage"></div>
+      </div>
+      <span class="progress-text">السؤال {{ currentQuestionIndex + 1 }} من {{ totalQuestions }}</span>
+    </div>
+  </div>
+
+  <!-- Loading Phase -->
+  <div *ngIf="examState === 'loading'" class="loading-phase">
+    <div class="ai-card">
+      <div class="ai-thinking">
+        <div class="thinking-dots">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+        <h2>🧠 الذكاء الاصطناعي يحضّر اختبارك...</h2>
+        <p>يتم تحليل المحتوى وإنشاء أسئلة مخصصة لك</p>
+        <div class="loading-bar">
+          <div class="loading-progress"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question Phase -->
+  <div *ngIf="examState === 'question' && currentQuestion" class="question-phase">
+    <div class="ai-card">
+      <div class="ai-message-bubble">
+        <div class="ai-avatar-small"><i class='bx bx-bot'></i></div>
+        <div class="message-content">
+          <div class="ai-badge">مولد الأسئلة الذكي</div>
+          <h3 class="question-title">السؤال {{ currentQuestionIndex + 1 }}</h3>
+          <p class="question-text">{{ currentQuestion.description }}</p>
+          <div class="question-mark">
+            <span class="mark-badge">{{ currentQuestion.mark }} نقطة</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="choices-area">
+        <div class="choices-header">
+          <span class="choices-icon">📝</span>
+          <span class="choices-label">اختر الإجابة الصحيحة</span>
+        </div>
+        <div class="choices-list">
+          <div 
+            *ngFor="let choice of currentQuestion.choices"
+            class="choice-item"
+            [class.selected]="selectedChoiceId === choice.id"
+            (click)="selectChoice(choice.id)">
+            <div class="choice-radio">
+              <div class="radio-dot" *ngIf="selectedChoiceId === choice.id"></div>
+            </div>
+            <div class="choice-text">{{ choice.text }}</div>
+          </div>
+        </div>
+        <button
+          (click)="submitAnswer()"
+          [disabled]="!selectedChoiceId || isLoading"
+          class="ai-submit-btn">
+          <span *ngIf="!isLoading && hasMoreQuestions()">⚡ التالي</span>
+          <span *ngIf="!isLoading && !hasMoreQuestions()">🏁 إنهاء الامتحان</span>
+          <span *ngIf="isLoading" class="loading-text">
+            <span class="thinking-dots-inline">
+              <span class="dot-inline"></span>
+              <span class="dot-inline"></span>
+              <span class="dot-inline"></span>
+            </span>
+            جاري الإرسال...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exam Failed Phase -->
+  <div *ngIf="examState === 'exam-failed'" class="exam-failed-phase">
+    <div class="ai-card">
+      <div class="failure-header">
+        <div class="failure-icon">😔</div>
+        <h2>لم تجتز الامتحان هذه المرة</h2>
+        <p class="passing-message">يرجى المحاولة مرة أخرى أو مراجعة المحتوى</p>
+      </div>
+
+      <div class="failure-feedback">
+        <div class="ai-avatar-small"><i class='bx bx-bot'></i></div>
+        <div class="feedback-content">
+          <div class="ai-badge">نصيحة الذكاء الاصطناعي</div>
+          <p>راجع المحتوى بعناية وحاول مرة أخرى. التعلم عملية تستغرق وقتاً.</p>
+        </div>
+      </div>
+
+      <div class="failure-actions">
+        <button (click)="restartExam()" class="retry-btn">
+          🔄 إعادة المحاولة
+        </button>
+        <button (click)="goToCurrentContent()" class="back-btn">
+          ← العودة للدرس
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Toast -->
+  <div *ngIf="errorMessage" class="error-toast">
+    <span class="error-icon">⚠️</span>
+    <span class="error-text">{{ errorMessage }}</span>
+    <button (click)="errorMessage = ''" class="error-dismiss">✕</button>
+  </div>
+</div>

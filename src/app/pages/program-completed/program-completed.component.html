@@ -1,0 +1,56 @@
+<app-inner-page-banner [pageTitle]="''" />
+
+<div class="completion-container">
+  <div *ngIf="isSuccess; else failureTemplate">
+    <div class="trophy-icon">🏆</div>
+
+    <h1 class="main-title">مبروك!</h1>
+
+    <div class="success-message">
+      <h2>تهانينا لقد نجحت في إتمام البرنامج</h2>
+      <p *ngIf="courseName" class="course-name-badge">{{ courseName }}</p>
+      <p class="sub-message">لقد أظهرت إصراراً رائعاً وتفانياً مميزاً في رحلتك التعليمية</p>
+    </div>
+
+    <!-- Certificate Display -->
+    <div class="certificate-section" *ngIf="certificateImageUrl">
+      <h3 class="certificate-title">
+        <i class="bx bx-medal"></i>
+        شهادتك
+      </h3>
+      <div class="certificate-preview">
+        <img [src]="certificateImageUrl" alt="شهادة إتمام البرنامج" class="certificate-image" />
+      </div>
+      <div class="certificate-actions">
+        <button class="btn-download" (click)="downloadCertificate()">
+          <i class="bx bx-download"></i>
+          تحميل الشهادة PDF
+        </button>
+      </div>
+    </div>
+
+    <p class="email-note" *ngIf="!certificateImageUrl">سيتم إرسال الشهادة إلى بريدك الإلكتروني قريباً</p>
+
+    <div class="confetti">
+      <div class="confetti-piece"></div>
+      <div class="confetti-piece"></div>
+      <div class="confetti-piece"></div>  
+      <div class="confetti-piece"></div>
+      <div class="confetti-piece"></div>
+    </div>
+  </div>
+
+  <ng-template #failureTemplate>
+    <div class="error-icon">❌</div>
+
+    <h1 class="main-title">حدث خطأ</h1>
+
+    <div class="error-message">
+      <h2>لم نتمكن من إصدار الشهادة</h2>
+      <p class="sub-message">يرجى فتح تذكرة دعم لمعالجة المشكلة في أقرب وقت ممكن</p>
+      <a class="ticket-link btn btn-primary mt-3" [routerLink]="['/support/ticket']">
+        فتح تذكرة دعم
+      </a>
+    </div>
+  </ng-template>
+</div>

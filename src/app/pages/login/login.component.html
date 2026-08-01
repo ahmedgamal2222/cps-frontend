@@ -1,0 +1,92 @@
+<div class="login-page">
+  <div class="login-container">
+
+    <!-- Left Panel: Illustration -->
+    <div class="login-panel login-panel--visual">
+      <img src="images/about/login.jpg" alt="login illustration" class="visual-illustration" />
+    </div>
+
+    <!-- Right Panel: Form -->
+    <div class="login-panel login-panel--form">
+      <div class="form-card">
+
+        <div class="form-card__head">
+          <div class="form-card__icon">
+            <i class="bx bx-lock-open-alt"></i>
+          </div>
+          <h3>تسجيل الدخول</h3>
+          <p>أدخل بياناتك للمتابعة</p>
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+
+          <!-- البريد الإلكتروني -->
+          <div class="field-group" [class.field-group--error]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">
+            <label class="field-label" for="email">البريد الإلكتروني</label>
+            <div class="field-input-wrapper">
+              <span class="field-icon"><i class="bx bx-envelope"></i></span>
+              <input
+                type="email"
+                id="email"
+                formControlName="email"
+                class="field-input"
+                placeholder="example@mail.com"
+                dir="ltr"
+              />
+            </div>
+            <div class="field-error" *ngIf="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">
+              <i class="bx bx-error-circle"></i>
+              <span *ngIf="loginForm.get('email')?.errors?.['required']">هذا الحقل مطلوب</span>
+              <span *ngIf="loginForm.get('email')?.errors?.['email']">البريد الإلكتروني غير صالح</span>
+            </div>
+          </div>
+
+          <!-- كلمة المرور -->
+          <div class="field-group" [class.field-group--error]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid">
+            <label class="field-label" for="password">كلمة المرور</label>
+            <div class="field-input-wrapper">
+              <span class="field-icon"><i class="bx bx-lock-alt"></i></span>
+              <input
+                [type]="showPassword ? 'text' : 'password'"
+                id="password"
+                formControlName="password"
+                class="field-input"
+                placeholder="••••••••"
+                dir="ltr"
+              />
+              <button type="button" class="field-toggle" (click)="showPassword = !showPassword" tabindex="-1">
+                <i class="bx" [class.bx-show]="!showPassword" [class.bx-hide]="showPassword"></i>
+              </button>
+            </div>
+            <div class="field-error" *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.invalid">
+              <i class="bx bx-error-circle"></i>
+              <span *ngIf="loginForm.get('password')?.errors?.['required']">هذا الحقل مطلوب</span>
+            </div>
+          </div>
+
+          <div class="forgot-link-row">
+            <a routerLink="/forgot-password">نسيت كلمة المرور؟</a>
+          </div>
+
+          <!-- زر الإرسال -->
+          <button type="submit" class="submit-btn" [disabled]="loginForm.invalid">
+            <i class="bx bx-log-in-circle"></i>
+            تسجيل الدخول
+          </button>
+
+        </form>
+
+        <div class="form-card__footer">
+          <span>ليس لديك حساب؟</span>
+          <a routerLink="/register">سجّل الآن</a>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<ngx-spinner bdColor="rgba(0, 0, 0, 0.8)" size="default" color="#fff" type="cube-transition" [fullScreen]="true"
+  [zIndex]="9999">
+</ngx-spinner>

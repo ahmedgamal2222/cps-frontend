@@ -1,0 +1,147 @@
+<app-inner-page-banner [pageTitle]="'استماراتي'"></app-inner-page-banner>
+
+<div class="forms-container">
+    <div class="container">
+        <!-- Tabs -->
+        <div class="tabs-bar">
+            <button *ngIf="isCoach" class="tab-btn"
+                [class.active]="activeTab === 'mine'" (click)="setTab('mine')">
+                <i class="flaticon-settings"></i>
+                استماراتي
+            </button>
+            <button class="tab-btn" [class.active]="activeTab === 'cloned'" (click)="setTab('cloned')">
+                <i class="bx bx-download"></i>
+                الاستمارات المستوردة
+            </button>
+        </div>
+
+        <!-- Redeem Box (always visible) -->
+        <div class="redeem-box">
+            <h3>استيراد استمارة بالكود</h3>
+            <div class="redeem-row">
+                <input type="text" [(ngModel)]="redeemCode" placeholder="أدخل كود الاستمارة (6 أرقام)"
+                    inputmode="numeric" maxlength="8" />
+                <button class="btn btn-primary" [disabled]="redeeming" (click)="submitRedeem()">
+                    استيراد
+                </button>
+            </div>
+            <p class="hint">أو افتح رابط المشاركة الذي أُرسل إليك.</p>
+        </div>
+
+        <!-- Coach: My Forms -->
+        <ng-container *ngIf="activeTab === 'mine' && isCoach">
+            <div class="header-actions">
+                <button class="action-btn primary-btn" [routerLink]="'/create-form'">
+                    <i class="bx bx-plus"></i>
+                    <span>إضافة استمارة جديدة</span>
+                </button>
+            </div>
+
+            <ng-container *ngIf="!isLoadingCoachForms; else loadingTpl">
+                <div class="forms-grid" *ngIf="coachForms.length > 0; else emptyMine">
+                    <div class="form-card" *ngFor="let form of coachForms">
+                        <div class="card-head">
+                            <span class="code-chip">كود: {{ form.formCode }}</span>
+                            <span class="status-chip" [class.active]="form.isActive">
+                                {{ form.isActive ? 'مفعلة' : 'غير مفعلة' }}
+                            </span>
+                        </div>
+
+                        <h3 class="title">{{ form.title }}</h3>
+                        <p class="desc" *ngIf="form.description">{{ form.description }}</p>
+
+                        <div class="meta-row">
+                            <div class="meta">
+                                <i class="bx bx-envelope"></i>
+                                <span>{{ form.messagesCount }} رسالة مجدولة</span>
+                            </div>
+                            <div class="meta">
+                                <i class="bx bx-group"></i>
+                                <span>{{ form.registrationsCount }} متقدم</span>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <a [routerLink]="['/form/dashboard', form.id]" class="manage-btn">
+                                <i class="flaticon-settings"></i>
+                                إدارة الاستمارة
+                            </a>
+                            <button class="icon-btn" title="نسخ الكود" (click)="copyCode(form)">
+                                <i class="bx bx-copy"></i>
+                            </button>
+                            <button class="icon-btn" title="نسخ رابط المشاركة" (click)="copyLink(form)">
+                                <i class="bx bx-link"></i>
+                            </button>
+                            <button class="icon-btn danger" title="حذف" (click)="deleteForm(form)">
+                                <i class="bx bx-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <ng-template #emptyMine>
+                    <div class="empty-state">
+                        <p>لا توجد استمارات بعد. ابدأ بإضافة استمارة جديدة.</p>
+                    </div>
+                </ng-template>
+            </ng-container>
+        </ng-container>
+
+        <!-- Cloned / Redeemed Forms -->
+        <ng-container *ngIf="activeTab === 'cloned'">
+            <ng-container *ngIf="!isLoadingCloned; else loadingTpl">
+                <div class="forms-grid" *ngIf="clonedForms.length > 0; else emptyCloned">
+                    <div class="form-card cloned-card" *ngFor="let form of clonedForms">
+                        <div class="card-head">
+                            <span class="code-chip">كود: {{ form.formCode }}</span>
+                            <span class="badge-cloned">مستوردة</span>
+                            <span class="status-chip" [class.active]="form.isActive">
+                                {{ form.isActive ? 'مفعلة' : 'غير مفعلة' }}
+                            </span>
+                        </div>
+
+                        <h3 class="title">{{ form.title }}</h3>
+                        <p class="cloned-from" *ngIf="form.clonedFromTitle">
+                            <i class="flaticon-copy"></i>
+                            مستوردة من: <strong>{{ form.clonedFromTitle }}</strong>
+                        </p>
+                        <p class="desc" *ngIf="form.description">{{ form.description }}</p>
+
+                        <div class="meta-row">
+                            <div class="meta">
+                                <i class="bx bx-envelope"></i>
+                                <span>{{ form.messagesCount }} رسالة مجدولة</span>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <a [routerLink]="['/form/dashboard', form.id]" class="manage-btn">
+                                <i class="flaticon-settings"></i>
+                                إدارة الاستمارة
+                            </a>
+                            <button class="icon-btn" title="نسخ الكود" (click)="copyCode(form)">
+                                <i class="bx bx-copy"></i>
+                            </button>
+                            <button class="icon-btn" title="نسخ رابط المشاركة" (click)="copyLink(form)">
+                                <i class="bx bx-link"></i>
+                            </button>
+                            <button class="icon-btn danger" title="حذف" (click)="deleteForm(form)">
+                                <i class="bx bx-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <ng-template #emptyCloned>
+                    <div class="empty-state">
+                        <p>لم تقم باستيراد أي استمارة بعد. استخدم الكود أعلاه.</p>
+                    </div>
+                </ng-template>
+            </ng-container>
+        </ng-container>
+
+        <ng-template #loadingTpl>
+            <div class="loading-state">جارٍ التحميل...</div>
+        </ng-template>
+    </div>
+</div>
+
+<ngx-spinner></ngx-spinner>

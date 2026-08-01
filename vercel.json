@@ -1,0 +1,7 @@
+{
+  "outputDirectory": "wilo/browser",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.csr.html" }
+  ]
+}
+

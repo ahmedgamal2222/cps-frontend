@@ -1,0 +1,199 @@
+@use 'sass:color';
+
+$primary: #ff5d22;
+$messages-color: #1E7FC4;
+
+.action-buttons {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  direction: rtl;
+
+  @media (max-width: 576px) {
+    flex-direction: column;
+  }
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  text-decoration: none;
+  font-family: inherit;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1.5px solid transparent;
+
+  &__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    i { font-size: 1.4rem; color: #fff; }
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  &__label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  &__sub {
+    font-size: 0.75rem;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+
+  &__arrow {
+    font-size: 1.3rem;
+    opacity: 0.5;
+    flex-shrink: 0;
+  }
+
+  &--requests {
+    background: linear-gradient(135deg, rgba(255, 93, 34, 0.08), rgba(255, 93, 34, 0.03));
+    border-color: rgba(255, 93, 34, 0.25);
+    color: darken($primary, 8%);
+
+    .action-btn__icon { background: $primary; }
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(255, 93, 34, 0.22);
+      border-color: $primary;
+      color: darken($primary, 8%);
+    }
+  }
+
+  &--messages {
+    background: linear-gradient(135deg, rgba(30, 127, 196, 0.08), rgba(30, 127, 196, 0.03));
+    border-color: rgba(30, 127, 196, 0.25);
+    color: color.adjust($messages-color, $lightness: -8%);
+
+    .action-btn__icon { background: $messages-color; }
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(30, 127, 196, 0.22);
+      border-color: $messages-color;
+      color: color.adjust($messages-color, $lightness: -8%);
+    }
+  }
+}
+
+.manual-instructions-box {
+  background: linear-gradient(135deg, #fff7ed 0%, #fffbeb 100%);
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: #9a3412;
+    margin-bottom: 0.5rem;
+
+    i {
+      color: #ea580c;
+      font-size: 1.1rem;
+    }
+  }
+
+  textarea {
+    border: 1px solid #fdba74;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.7);
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    &:focus {
+      border-color: #f97316;
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+    }
+  }
+
+  .hint-text {
+    font-size: 0.8rem;
+    color: #92400e;
+    margin-top: 0.35rem;
+  }
+
+  .text-danger {
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+  }
+}
+
+.exam-actions-card {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.06), rgba(99, 102, 241, 0.04));
+  border: 1px dashed rgba(79, 70, 229, 0.35);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+
+  .exam-actions-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .exam-actions-text {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .exam-actions-icon {
+    font-size: 2rem;
+    color: #4f46e5;
+    background: white;
+    border-radius: 10px;
+    padding: 0.4rem;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.15);
+    flex-shrink: 0;
+  }
+
+  .exam-actions-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 0.15rem;
+  }
+
+  .exam-actions-desc {
+    font-size: 0.85rem;
+    color: #4b5563;
+    margin: 0;
+  }
+
+  .exam-actions-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.85rem;
+    background: white;
+    color: #4f46e5;
+    border: 1px solid rgba(79, 70, 229, 0.35);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+
+    i { font-size: 1rem; }
+  }
+}

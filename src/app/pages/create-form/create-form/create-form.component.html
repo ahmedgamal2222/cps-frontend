@@ -1,0 +1,34 @@
+<app-inner-page-banner [pageTitle]="'إنشاء استمارة جديدة'"></app-inner-page-banner>
+
+<div class="create-form-page">
+    <div class="container">
+        <form #f="ngForm" (ngSubmit)="submit(f)" class="card">
+            <div class="form-group">
+                <label>عنوان الاستمارة <span class="req">*</span></label>
+                <input type="text" name="title" [(ngModel)]="title" required maxlength="300"
+                    placeholder="اكتب عنواناً واضحاً" />
+                <small class="error" *ngIf="f.submitted && !title">العنوان مطلوب</small>
+            </div>
+
+            <div class="form-group">
+                <label>الوصف</label>
+                <textarea name="description" [(ngModel)]="description" rows="4" maxlength="2000"
+                    placeholder="وصف اختياري للاستمارة"></textarea>
+            </div>
+
+            <div class="form-group toggle">
+                <label>
+                    <input type="checkbox" name="isActive" [(ngModel)]="isActive" />
+                    <span>تفعيل الاستمارة الآن (يمكن التقديم عليها مباشرة)</span>
+                </label>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn primary" [disabled]="saving">حفظ</button>
+                <a routerLink="/my-forms" class="btn ghost">إلغاء</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<ngx-spinner></ngx-spinner>

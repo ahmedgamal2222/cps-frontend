@@ -1,0 +1,91 @@
+@if(programs){
+    <app-inner-page-banner [pageTitle]="'الدورات التدريبية'"></app-inner-page-banner>
+    
+    
+    <div class="courses-area ptb-100 bg-fafafb">
+        <div class="container">
+            @if (programs.length > 0) {
+            <!-- Courses Section -->
+    
+            <div class="row">
+                @for (program of programs; track program) {
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="single-course-box shadow-sm border rounded-3 overflow-hidden h-100">
+                        <div class="courses-image position-relative">
+                            <a [routerLink]="['/lecture-viewer', program.id]" class="d-block">
+                                <img [src]="program.image" alt="image" class="img-fluid w-100" />
+                            </a>
+                            <div class="position-absolute top-0 end-0 m-2">
+                                <span class="cd-price-badge cd-price-paid" *ngIf="program.price && program.price > 0">
+                                    ${{ program.price }}
+                                </span>
+                                <span class="cd-price-badge cd-price-free" *ngIf="!program.price || program.price === 0">
+                                    <i class="bx bx-gift"></i> مجاني
+                                </span>
+                            </div>
+                        </div>
+                        <div class="unsubscribe-action mt-2 text-center">
+                            <button class="btn btn-danger btn-sm w-100" (click)="onUnsubscribe(program)" title="إلغاء الاشتراك في البرنامج">
+                                <i class="flaticon-close"></i> إلغاء الاشتراك
+                            </button>
+                        </div>
+                        <!-- <div class="role-action mt-2 text-center">
+                            <ng-container *ngIf="isCoach(program); else promoteBtn">
+                                <button class="btn btn-warning btn-sm w-100 mt-2" (click)="demoteToMember(program)">
+                                    <i class="bx bx-user-minus"></i> إلغاء الترقية للعضو
+                                </button>
+                            </ng-container>
+                            <ng-template #promoteBtn>
+                                <button class="btn btn-success btn-sm w-100 mt-2" (click)="promoteToCoach(program)">
+                                    <i class="bx bx-star"></i> ترقية لمدرب
+                                </button>
+                            </ng-template>
+                        </div> -->
+                        <div class="courses-content p-3">
+
+                            <div class="course-author d-flex align-items-center mb-2">
+                                <img [src]="program.coachImage ?? 'images/default-profile.png'" class="rounded-circle me-2" width="40" height="40" alt="image" />
+                                <span>{{program.coachName}}</span>
+                            </div>
+                            <h3 class="h5">
+                                <a [routerLink]="['/lecture-viewer', program.id]" class="text-dark text-decoration-none">
+                                    {{ program.title }}
+                                </a>
+                            </h3>
+                            <div class="text-muted small mb-2">رقم الحقيبة: {{ program.programCode || program.id }}</div>
+                            <p class="text-muted mb-3">{{ program.details }}</p>
+                            <ul
+                                class="courses-box-footer list-unstyled d-flex justify-content-between text-muted small mb-0">
+                                <li>
+                                    <i class="flaticon-agendas me-1"></i> {{ program.duration }} يوم
+                                </li>
+                                <li>
+                                    <i class="flaticon-team me-1"></i> متاح
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                }
+    
+            </div>
+            }@else {
+    
+            <div class="text-center">
+                <img src="/images/Empty.png" alt="">
+                <h4 class="text-secondary">لم تشترك باى تدريب حتى الان </h4>
+                <a routerLink="/programs" class="d-inline-flex align-items-center text-decoration-none text-primary fw-bold">
+                    <i class="bx bx-book fs-5 me-1"></i> جميع البرامج
+                  </a>
+                  
+            </div>
+    
+            }
+        </div>
+    </div>
+    }
+    
+    
+    <ngx-spinner bdColor="rgba(0, 0, 0, 0.8)" size="default" color="#fff" type="cube-transition" [fullScreen]="true"
+        [zIndex]="9999">
+    </ngx-spinner>

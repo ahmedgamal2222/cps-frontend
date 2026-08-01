@@ -1,0 +1,585 @@
+<app-inner-page-banner [pageTitle]="'إدارة المحتوى'" />
+
+<div class="content-edit-container">
+  <!-- Loading Overlay -->
+  <div *ngIf="isLoading" class="loading-overlay">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <p>جاري تحميل بيانات المحتوى...</p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div *ngIf="!isLoading && contentData" class="content-wrapper">
+    <!-- Header Section -->
+    <div class="page-header">
+      <div class="header-content">
+        <h2 class="page-title">تعديل المحتوى</h2>
+      </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="form-card">
+      <form [formGroup]="contentForm" (ngSubmit)="onSubmit()">
+        
+        <!-- Basic Information Section -->
+        <div class="form-section">
+          <h3 class="section-title">المعلومات الأساسية</h3>
+          
+          <div class="form-grid">
+            <!-- Section (move content) -->
+            <div class="form-group full-width section-move-group" *ngIf="sections.length > 0">
+              <label class="form-label">
+                <i class="bx bx-folder"></i>
+                القسم
+              </label>
+              <div class="section-select-wrapper">
+                <div class="section-dropdown" [class.open]="isSectionDropdownOpen">
+                  <button type="button" class="section-dropdown-toggle" (click)="isSectionDropdownOpen = !isSectionDropdownOpen">
+                    <span class="section-dropdown-value" *ngIf="getSelectedSection()">
+                      <span class="section-order-num">{{ getSelectedSection()!.index + 1 }}</span>
+                      {{ getSelectedSection()!.name }}
+                      <span class="section-content-count">{{ getSelectedSection()!.contents.length || 0 }} محتوى</span>
+                    </span>
+                    <span class="section-dropdown-value placeholder" *ngIf="!getSelectedSection()">اختر القسم</span>
+                    <i class="bx" [ngClass]="isSectionDropdownOpen ? 'bx-chevron-up' : 'bx-chevron-down'"></i>
+                  </button>
+                  <div class="section-dropdown-menu" *ngIf="isSectionDropdownOpen">
+                    <div *ngFor="let section of sections; let i = index"
+                         class="section-dropdown-item"
+                         [class.selected]="section.id === contentForm.get('sectionId')?.value"
+                         [class.current-section]="section.id === originalSectionId"
+                         (click)="selectSection(section.id)">
+                      <span class="section-order-num">{{ section.index + 1 }}</span>
+                      <div class="section-item-info">
+                        <span class="section-item-name">{{ section.name }}</span>
+                        <span class="section-item-meta">{{ section.contents.length || 0 }} محتوى</span>
+                      </div>
+                      <span class="section-current-badge" *ngIf="section.id === originalSectionId">الحالي</span>
+                      <i class="bx bx-check" *ngIf="section.id === contentForm.get('sectionId')?.value"></i>
+                    </div>
+                  </div>
+                </div>
+                <span class="section-move-badge" *ngIf="contentForm.get('sectionId')?.value !== originalSectionId">
+                  <i class="bx bx-transfer-alt"></i> سيتم نقل المحتوى
+                </span>
+              </div>
+            </div>
+
+            <!-- Title -->
+            <div class="form-group full-width">
+              <label class="form-label">العنوان</label>
+              <input type="text" class="form-input" formControlName="title" placeholder="أدخل عنوان المحتوى" />
+              <span class="error-message" *ngIf="contentForm.get('title')?.touched && contentForm.get('title')?.invalid">
+                هذا الحقل مطلوب
+              </span>
+            </div>
+
+            <!-- Passing Requirement -->
+            <div class="form-group">
+              <label class="form-label">شرط النجاح</label>
+              <div class="custom-dropdown passing-req-dropdown" [class.open]="isPassingReqDropdownOpen">
+                <button type="button" class="custom-dropdown-toggle" (click)="isPassingReqDropdownOpen = !isPassingReqDropdownOpen">
+                  <span class="dropdown-selected">
+                    <i [class]="getPassingReqIcon(contentForm.get('contentPassingRequirement')?.value)"></i>
+                    {{ getPassingReqLabel(contentForm.get('contentPassingRequirement')?.value) }}
+                  </span>
+                  <i class="bx dropdown-arrow" [ngClass]="isPassingReqDropdownOpen ? 'bx-chevron-up' : 'bx-chevron-down'"></i>
+                </button>
+                <div class="custom-dropdown-menu" *ngIf="isPassingReqDropdownOpen">
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Exam" (click)="selectPassingRequirement(ContentPassingRequirement.Exam)">
+                    <i class="bx bx-edit item-icon"></i>
+                    <span>امتحان</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Exam"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Comment" (click)="selectPassingRequirement(ContentPassingRequirement.Comment)">
+                    <i class="bx bx-message-dots item-icon"></i>
+                    <span>تعليق</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Comment"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Manually" (click)="selectPassingRequirement(ContentPassingRequirement.Manually)">
+                    <i class="bx bx-user-check item-icon"></i>
+                    <span>يدوي</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Manually"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.AiExam" (click)="selectPassingRequirement(ContentPassingRequirement.AiExam)">
+                    <i class="bx bx-brain item-icon"></i>
+                    <span>امتحان ذكي</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.AiExam"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay" (click)="selectPassingRequirement(ContentPassingRequirement.ConversationalEssay)">
+                    <i class="bx bx-chat item-icon"></i>
+                    <span>اختبار تحاوري مقالي (CPS)</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Exam Questions Manager (when Exam requirement is selected) -->
+            <div class="form-group full-width exam-actions-card" *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Exam">
+              <div class="exam-actions-inner">
+                <div class="exam-actions-text">
+                  <i class="bx bx-list-check exam-actions-icon"></i>
+                  <div>
+                    <h4 class="exam-actions-title">بنك أسئلة الامتحان</h4>
+                    <p class="exam-actions-desc" *ngIf="contentData.contentPassingRequirement == ContentPassingRequirement.Exam">
+                      يجب إضافة أسئلة الامتحان ليتمكن الطالب من اجتياز هذا المحتوى.
+                    </p>
+                    <p class="exam-actions-desc exam-actions-warn" *ngIf="contentData.contentPassingRequirement != ContentPassingRequirement.Exam">
+                      <i class="bx bx-info-circle"></i>
+                      احفظ المحتوى أولاً بعد تغيير شرط النجاح إلى "امتحان" قبل إدارة الأسئلة.
+                    </p>
+                  </div>
+                </div>
+                <a *ngIf="contentData.contentPassingRequirement == ContentPassingRequirement.Exam"
+                   [routerLink]="['/questions/add', contentData.id]" class="btn-exam-manage">
+                  <i class="bx bx-question-mark"></i>
+                  <span>إدارة الأسئلة</span>
+                </a>
+                <button *ngIf="contentData.contentPassingRequirement != ContentPassingRequirement.Exam"
+                        type="button" class="btn-exam-manage btn-exam-manage--disabled" disabled>
+                  <i class="bx bx-lock-alt"></i>
+                  <span>احفظ أولاً</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Passing Mark (Conditional) -->
+            <div class="form-group" *ngIf="isTypeOfExam()">
+              <label class="form-label">نسبة النجاح (%)</label>
+              <input type="number" class="form-input" formControlName="passingMark" placeholder="0-100" />
+              <span class="error-message" *ngIf="contentForm.get('passingMark')?.touched && contentForm.get('passingMark')?.invalid">
+                <span *ngIf="contentForm.get('passingMark')?.errors?.['required']">النسبة مطلوبة</span>
+                <span *ngIf="contentForm.get('passingMark')?.errors?.['min']">النسبة يجب أن تكون أكبر من 0</span>
+                <span *ngIf="contentForm.get('passingMark')?.errors?.['max']">النسبة يجب أن تكون أقل من أو تساوي 100</span>
+              </span>
+            </div>
+
+            <!-- Manual Passing Instructions (Conditional) -->
+            <div class="form-group manual-instructions-box"
+              *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Manually || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Comment || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay">
+              <label class="form-label">
+                <i class="bx bx-message-edit"></i>
+                نص التعليمات للمتدرب 
+                <span class="required-star" *ngIf="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Manually">*</span>
+              </label>
+              <textarea class="form-input" formControlName="manualPassingInstructions" rows="3"
+                [placeholder]="contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.Comment ? 'مثال: اكتب تعليقاً يوضح ما تعلمته من هذا الدرس...' : contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay ? 'مثال: اكتب تعليمات نظام CPS للحوار التقييمي مع الطالب...' : 'مثال: اكتب ملخصاً لما تعلمته في هذا الدرس...'"
+                maxlength="1000"></textarea>
+              <small class="hint-text">هذا النص سيظهر للمتدرب كتعليمات لاجتياز المحتوى</small>
+              <span class="error-message"
+                *ngIf="contentForm.get('manualPassingInstructions')?.touched && contentForm.get('manualPassingInstructions')?.invalid">
+                <span *ngIf="contentForm.get('manualPassingInstructions')?.errors?.['required']">هذا الحقل مطلوب</span>
+                <span *ngIf="contentForm.get('manualPassingInstructions')?.errors?.['maxlength']">الحد الأقصى 1000 حرف</span>
+              </span>
+            </div>
+
+            <!-- Required Effort -->
+            <div class="form-group">
+              <label class="form-label">الجهد المطلوب</label>
+              <input type="text" class="form-input" formControlName="requiredEffort" placeholder="مثال: متوسط" />
+            </div>
+
+            <!-- Minutes -->
+            <div class="form-group">
+              <label class="form-label">عدد الدقائق</label>
+              <input type="number" class="form-input" formControlName="minutes" placeholder="0" />
+              <span class="error-message" *ngIf="contentForm.get('minutes')?.touched && contentForm.get('minutes')?.invalid">
+                عدد الدقائق مطلوب ويجب أن يكون أكبر من 0
+              </span>
+            </div>
+
+            <!-- Index -->
+            <div class="form-group">
+              <label class="form-label">الترتيب</label>
+              <input type="number" class="form-input" formControlName="index" placeholder="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Content Type Section -->
+        <div class="form-section">
+          <h3 class="section-title">نوع المحتوى</h3>
+          
+          <div class="form-grid">
+            <!-- Content Type -->
+            <div class="form-group full-width">
+              <label class="form-label">نوع المحتوى</label>
+              <div class="custom-dropdown content-type-dropdown" [class.open]="isContentTypeDropdownOpen">
+                <button type="button" class="custom-dropdown-toggle" (click)="isContentTypeDropdownOpen = !isContentTypeDropdownOpen">
+                  <span class="dropdown-selected">
+                    <i [class]="getContentTypeIcon(contentForm.get('contentType')?.value)"></i>
+                    {{ getContentTypeLabel(contentForm.get('contentType')?.value) }}
+                  </span>
+                  <i class="bx dropdown-arrow" [ngClass]="isContentTypeDropdownOpen ? 'bx-chevron-up' : 'bx-chevron-down'"></i>
+                </button>
+                <div class="custom-dropdown-menu" *ngIf="isContentTypeDropdownOpen">
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentType')?.value == ContentType.File" (click)="selectContentType(ContentType.File)">
+                    <i class="bx bx-file item-icon"></i>
+                    <span>ملف</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentType')?.value == ContentType.File"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentType')?.value == ContentType.Loom" (click)="selectContentType(ContentType.Loom)">
+                    <i class="bx bx-video item-icon"></i>
+                    <span>Loom</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentType')?.value == ContentType.Loom"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentType')?.value == ContentType.Vimeo" (click)="selectContentType(ContentType.Vimeo)">
+                    <i class="bx bx-play-circle item-icon"></i>
+                    <span>Vimeo</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentType')?.value == ContentType.Vimeo"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentType')?.value == ContentType.Image" (click)="selectContentType(ContentType.Image)">
+                    <i class="bx bx-image item-icon"></i>
+                    <span>صورة</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentType')?.value == ContentType.Image"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentType')?.value == ContentType.Website" (click)="selectContentType(ContentType.Website)">
+                    <i class="bx bx-globe item-icon"></i>
+                    <span>موقع ويب</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentType')?.value == ContentType.Website"></i>
+                  </div>
+                  <div class="custom-dropdown-item" [class.selected]="contentForm.get('contentType')?.value == ContentType.YouTube" (click)="selectContentType(ContentType.YouTube)">
+                    <i class="bx bxl-youtube item-icon"></i>
+                    <span>YouTube</span>
+                    <i class="bx bx-check check-icon" *ngIf="contentForm.get('contentType')?.value == ContentType.YouTube"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- File Upload (Conditional) -->
+            <div class="form-group full-width" *ngIf="contentForm.get('contentType')?.value == ContentType.File || contentForm.get('contentType')?.value == ContentType.Image">
+              <label class="form-label">{{ contentForm.get('contentType')?.value == ContentType.Image ? 'الصورة' : 'الملف' }}</label>
+              <div class="file-upload-wrapper">
+                <input type="file" id="fileInput" class="file-input" (change)="onFileSelected($event)" 
+                  [attr.accept]="contentForm.get('contentType')?.value == ContentType.Image ? 'image/*' : null" />
+                <label for="fileInput" class="file-upload-label">
+                  <i class="bx" [ngClass]="contentForm.get('contentType')?.value == ContentType.Image ? 'bx-image-add' : 'bx-cloud-upload'"></i>
+                  <span>{{ selectedFile ? selectedFile.name : (contentForm.get('contentType')?.value == ContentType.Image ? 'اختر صورة أو اسحبها هنا' : 'اختر ملف أو اسحبه هنا') }}</span>
+                </label>
+              </div>
+              
+              <div *ngIf="fileError" class="error-message">{{ fileError }}</div>
+
+              <!-- Current image preview -->
+              <div *ngIf="contentData?.contentUrl && !selectedFile && contentForm.get('contentType')?.value == ContentType.Image" class="current-file-info" style="margin-top: 10px;">
+                <p style="margin-bottom: 5px; color: #666;"><i class="bx bx-image"></i> الصورة الحالية:</p>
+                <img [src]="contentData.contentUrl" alt="الصورة الحالية" style="max-width: 300px; max-height: 200px; border-radius: 8px; border: 1px solid #ddd;" />
+              </div>
+              
+              <!-- Current file link -->
+              <div *ngIf="contentData?.contentUrl && !selectedFile && contentForm.get('contentType')?.value == ContentType.File" class="current-file-info" style="margin-top: 10px;">
+                <i class="bx bx-file"></i>
+                <a [href]="contentData.contentUrl" target="_blank">عرض الملف الحالي</a>
+              </div>
+            </div>
+
+            <!-- URL (Conditional) -->
+            <div class="form-group full-width" *ngIf="contentForm.get('contentType')?.value != ContentType.File && contentForm.get('contentType')?.value != ContentType.Image && contentForm.get('contentType')?.value != null">
+              <label class="form-label">الرابط</label>
+              <input type="url" class="form-input" formControlName="contentUrl" placeholder="https://example.com" />
+              <span class="error-message" *ngIf="contentForm.get('contentUrl')?.touched && contentForm.get('contentUrl')?.invalid">
+                الرابط غير صالح
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Text Content Section -->
+        <div class="form-section">
+          <div class="form-group full-width">
+            <label class="form-label">
+              نص المحتوى
+              <span class="required-star" *ngIf="contentForm.get('isAiChatEnabled')?.value || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.AiExam || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay">*</span>
+              <small class="hint-text" *ngIf="!(contentForm.get('isAiChatEnabled')?.value || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.AiExam || contentForm.get('contentPassingRequirement')?.value == ContentPassingRequirement.ConversationalEssay)">(اختياري)</small>
+            </label>
+            <textarea class="form-textarea" formControlName="textContent" rows="5" placeholder="أدخل وصف المحتوى..."></textarea>
+            <span class="error-message" *ngIf="contentForm.get('textContent')?.touched && contentForm.get('textContent')?.invalid">
+              نص المحتوى مطلوب لأن التقييم أو الذكاء الاصطناعي يعتمد عليه
+            </span>
+            <!-- Info badges for textContent -->
+            <div class="field-info-badges" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+              <span style="display:inline-flex; align-items:center; gap:4px; background:#e8f5e9; color:#2e7d32; padding:4px 10px; border-radius:20px; font-size:12px;">
+                <i class="bx bx-hide"></i> لا يراه المتعلم
+              </span>
+              <span style="display:inline-flex; align-items:center; gap:4px; background:#e3f2fd; color:#1565c0; padding:4px 10px; border-radius:20px; font-size:12px;">
+                <i class="bx bx-brain"></i> يُستخدم في الذكاء الاصطناعي (ضروري للامتحان الذكي وCPS)
+              </span>
+            </div>
+          </div>
+
+          <!-- Main Description & Audio (only for File/Image types) -->
+          <div class="main-desc-audio-wrapper" *ngIf="contentForm.get('contentType')?.value == ContentType.File || contentForm.get('contentType')?.value == ContentType.Image">
+            <div class="main-desc-block">
+              <label class="form-label"><i class="bx bx-text"></i> وصف إضافي</label>
+              <textarea class="form-textarea" [(ngModel)]="mainDescription" [ngModelOptions]="{standalone: true}" rows="3" placeholder="أدخل الوصف الإضافي..."></textarea>
+              <div class="field-info-badges" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+                <span style="display:inline-flex; align-items:center; gap:4px; background:#fff8e1; color:#e65100; padding:4px 10px; border-radius:20px; font-size:12px;">
+                  <i class="bx bx-show"></i> يراه المتعلم
+                </span>
+                <span style="display:inline-flex; align-items:center; gap:4px; background:#fce4ec; color:#880e4f; padding:4px 10px; border-radius:20px; font-size:12px;">
+                  <i class="bx bx-x-circle"></i> لا يُستخدم في الذكاء الاصطناعي
+                </span>
+              </div>
+            </div>
+
+            <div class="main-audio-block">
+              <label class="form-label"><i class="bx bx-volume-full"></i> الشرح الصوتي</label>
+
+              <!-- Existing audio -->
+              <div [hidden]="!mainAudioUrl || mainRecordedAudioUrl || mainAudioFile" class="main-audio-player">
+                <i class="bx bx-headphone player-icon"></i>
+                <audio #mainAudioPlayer controls preload="metadata" [src]="mainAudioUrl"></audio>
+                <button type="button" class="btn-remove-audio" (click)="removeMainAudio()">
+                  <i class="bx bx-trash"></i> حذف
+                </button>
+              </div>
+
+              <!-- Recorded / selected audio preview -->
+              <div [hidden]="!mainRecordedAudioUrl" class="main-audio-player">
+                <i class="bx bx-headphone player-icon"></i>
+                <audio controls preload="metadata" [src]="mainRecordedAudioUrl"></audio>
+                <button type="button" class="btn-remove-audio" (click)="removeMainAudio()">
+                  <i class="bx bx-trash"></i> حذف
+                </button>
+              </div>
+
+              <!-- Recording controls -->
+              <div class="main-audio-controls">
+                <div *ngIf="!isMainRecording && !mainRecordedAudioUrl && !mainAudioUrl" class="audio-action-btns">
+                  <button type="button" class="btn-record" (click)="startMainRecording()">
+                    <i class="bx bx-microphone"></i> تسجيل صوت
+                  </button>
+                  <span class="audio-separator">أو</span>
+                  <label class="btn-upload-audio">
+                    <i class="bx bx-upload"></i> رفع ملف صوتي
+                    <input type="file" accept="audio/*" (change)="onMainAudioSelected($event)" hidden />
+                  </label>
+                </div>
+                <div *ngIf="isMainRecording" class="recording-indicator">
+                  <span class="recording-dot"></span>
+                  <span class="recording-timer">{{ mainRecordingTime }}</span>
+                  <button type="button" class="btn-stop-record" (click)="stopMainRecording()">
+                    <i class="bx bx-stop"></i> إيقاف
+                  </button>
+                </div>
+              </div>
+
+              <span class="error-message" *ngIf="mainAudioError">{{ mainAudioError }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="form-section">
+          <h3 class="section-title">المميزات</h3>
+          
+          <div class="features-grid">
+            <!-- AI Chat Toggle -->
+            <div class="toggle-group">
+              <div class="toggle-content">
+                <div class="toggle-info">
+                  <i class="bx bx-bot toggle-icon"></i>
+                  <div>
+                    <h4 class="toggle-title">الدردشة مع الذكاء الاصطناعي</h4>
+                    <p class="toggle-description">السماح للطلاب بطرح الأسئلة على المساعد الذكي</p>
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" formControlName="isAiChatEnabled" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Instructor Chat Toggle -->
+            <div class="toggle-group">
+              <div class="toggle-content">
+                <div class="toggle-info">
+                  <i class="bx bx-user toggle-icon"></i>
+                  <div>
+                    <h4 class="toggle-title">الدردشة مع المدرب</h4>
+                    <p class="toggle-description">السماح للطلاب بالتواصل المباشر مع المدرب</p>
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" formControlName="isInstructorChatEnabled" (change)="onInstructorChatToggle($event)"  />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Assets Section -->
+        <div class="form-section">
+          <h3 class="section-title">مرفقات المحتوى</h3>
+          <p class="section-subtitle">يمكنك إضافة صور وملفات مع وصف وشرح صوتي لكل عنصر</p>
+
+          <!-- Existing Assets List -->
+          <div class="assets-list" *ngIf="assets.length > 0">
+            <div class="asset-card" *ngFor="let asset of assets; let i = index">
+              <div class="asset-card-header">
+                <span class="asset-index">#{{ i + 1 }}</span>
+                <span *ngIf="asset.url || asset.audioUrl" class="asset-type-badge" [ngClass]="{
+                  'badge-image': asset.assetType === ContentAssetType.Image,
+                  'badge-audio': asset.assetType === ContentAssetType.Audio,
+                  'badge-file': asset.assetType === ContentAssetType.File
+                }">
+                  {{ asset.assetType === ContentAssetType.Image ? 'صورة' : asset.assetType === ContentAssetType.Audio ? 'صوت' : 'ملف' }}
+                </span>
+                <button type="button" class="asset-delete-btn" (click)="deleteAsset(asset.id)">
+                  <i class="bx bx-trash"></i>
+                </button>
+              </div>
+
+              <div class="asset-card-body">
+                <!-- Image/File Preview -->
+                <div class="asset-preview" *ngIf="asset.url">
+                  <img *ngIf="asset.assetType === ContentAssetType.Image" [src]="asset.url" alt="Asset" class="asset-image-preview" />
+                  <a *ngIf="asset.assetType !== ContentAssetType.Image" [href]="asset.url" target="_blank" class="asset-file-link">
+                    <i class="bx bx-file"></i> عرض الملف
+                  </a>
+                </div>
+
+                <!-- Audio Player -->
+                <div class="asset-audio-player" [hidden]="!asset.audioUrl">
+                  <i class="bx bx-headphone"></i>
+                  <audio controls preload="metadata" class="audio-player" [src]="asset.audioUrl"></audio>
+                </div>
+
+                <!-- Description -->
+                <div class="asset-description-section" *ngIf="asset.description">
+                  <label class="asset-description-label"><i class="bx bx-text"></i> الوصف</label>
+                  <p class="asset-description">{{ asset.description }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-assets" *ngIf="assets.length === 0 && !isLoadingAssets">
+            <i class="bx bx-image-add"></i>
+            <p>لا توجد مرفقات بعد</p>
+          </div>
+
+          <div *ngIf="isLoadingAssets" class="assets-loading">
+            <div class="spinner small-spinner"></div>
+            <span>جاري تحميل المرفقات...</span>
+          </div>
+
+          <!-- Upload New Asset -->
+          <div class="upload-asset-section">
+            <h4 class="upload-title">إضافة مرفق جديد</h4>
+
+            <div class="upload-grid">
+              <!-- File/Image Upload -->
+              <div class="form-group">
+                <label class="form-label">صورة / ملف</label>
+                <div class="file-upload-wrapper">
+                  <input type="file" id="assetFileInput" class="file-input" (change)="onAssetFileSelected($event)" accept="image/*,.pdf" />
+                  <label for="assetFileInput" class="file-upload-label compact">
+                    <i class="bx bx-image-add"></i>
+                    <span>{{ assetFile ? assetFile.name : 'اختر صورة أو ملف' }}</span>
+                  </label>
+                </div>
+                <div *ngIf="assetFileError" class="error-message">{{ assetFileError }}</div>
+              </div>
+
+              <!-- Description -->
+              <div class="form-group">
+                <label class="form-label">الوصف</label>
+                <textarea class="form-textarea" [(ngModel)]="assetDescription" [ngModelOptions]="{standalone: true}" rows="3" placeholder="أدخل وصفاً للمرفق..."></textarea>
+              </div>
+            </div>
+
+            <!-- Audio Section -->
+            <div class="audio-upload-section">
+              <label class="form-label">شرح صوتي (اختياري)</label>
+              <div class="audio-controls">
+                <!-- Record Button -->
+                <div class="record-controls" *ngIf="!isRecording && !recordedAudioUrl && !assetAudioFile">
+                  <button type="button" class="btn-record" (click)="startRecording()">
+                    <i class="bx bx-microphone"></i>
+                    <span>تسجيل صوتي</span>
+                  </button>
+                  <span class="audio-separator">أو</span>
+                  <div class="audio-file-upload">
+                    <input type="file" id="assetAudioInput" class="file-input" (change)="onAssetAudioSelected($event)" accept="audio/*" />
+                    <label for="assetAudioInput" class="btn-upload-audio">
+                      <i class="bx bx-upload"></i>
+                      <span>رفع ملف صوتي</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Recording in Progress -->
+                <div class="recording-active" *ngIf="isRecording">
+                  <div class="recording-indicator">
+                    <span class="recording-dot"></span>
+                    <span class="recording-label">جاري التسجيل...</span>
+                    <span class="recording-timer">{{ recordingTime }}</span>
+                  </div>
+                  <button type="button" class="btn-stop-record" (click)="stopRecording()">
+                    <i class="bx bx-stop"></i>
+                    <span>إيقاف</span>
+                  </button>
+                </div>
+
+                <!-- Recorded Audio Preview -->
+                <div class="recorded-preview" *ngIf="recordedAudioUrl && !isRecording">
+                  <audio controls [src]="recordedAudioUrl" class="audio-player"></audio>
+                  <button type="button" class="btn-remove-audio" (click)="removeRecordedAudio()">
+                    <i class="bx bx-x"></i>
+                  </button>
+                </div>
+
+                <!-- Uploaded Audio File -->
+                <div class="recorded-preview" *ngIf="assetAudioFile && !recordedAudioUrl && !isRecording">
+                  <span class="audio-file-name"><i class="bx bx-music"></i> {{ assetAudioFile.name }}</span>
+                  <button type="button" class="btn-remove-audio" (click)="removeRecordedAudio()">
+                    <i class="bx bx-x"></i>
+                  </button>
+                </div>
+              </div>
+              <div *ngIf="assetAudioError" class="error-message">{{ assetAudioError }}</div>
+            </div>
+
+            <!-- Upload Button -->
+            <button type="button" class="btn btn-success" (click)="uploadAsset()" [disabled]="isUploadingAsset || (!assetFile && !assetAudioFile)">
+              <span *ngIf="isUploadingAsset" class="btn-spinner"></span>
+              <i class="bx bx-plus" *ngIf="!isUploadingAsset"></i>
+              <span>{{ isUploadingAsset ? 'جاري الرفع...' : 'إضافة المرفق' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="contentForm.invalid || fileError != null || isSubmitting || isSavingMain || isMoving">
+            <span *ngIf="isSubmitting || isSavingMain || isMoving" class="btn-spinner"></span>
+            <i class="bx bx-save" *ngIf="!isSubmitting && !isSavingMain && !isMoving"></i>
+            <span>{{ isMoving ? 'جاري نقل المحتوى...' : (isSubmitting || isSavingMain) ? 'جاري الحفظ...' : 'حفظ التعديلات' }}</span>
+          </button>
+          
+          <button type="button" class="btn btn-secondary" (click)="goBack()" [disabled]="isSubmitting || isMoving">
+            <i class="bx bx-arrow-back"></i>
+            <span>العودة</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!isLoading && !contentData" class="error-state">
+    <div class="error-icon">⚠️</div>
+    <h3>حدث خطأ في تحميل البيانات</h3>
+    <p>نعتذر، لم نتمكن من تحميل بيانات المحتوى</p>
+    <button class="btn btn-primary" (click)="getContentData()">
+      <i class="bx bx-refresh"></i>
+      <span>إعادة المحاولة</span>
+    </button>
+  </div>
+</div>

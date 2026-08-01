@@ -1,0 +1,297 @@
+<div class="navbar-area" [ngClass]="{'is-sticky': isSticky}">
+  <div class="container-fluid">
+    <nav class="navbar navbar-expand-lg navbar-light">
+      <a class="navbar-brand logo-brand" routerLink="/">
+        <div class="logo-wrapper">
+          <img src="images/cps_logo.png" alt="CPS - Coaching Program System" class="logo-img">
+        </div>
+      </a>
+      <button class="navbar-toggler rounded-0 shadow-none" (click)="toggleClass()" type="button">
+        <span class="burger-menu">
+          <span class="top-bar"></span>
+          <span class="middle-bar"></span>
+          <span class="bottom-bar"></span>
+        </span>
+      </button>
+      <div class="collapse navbar-collapse mean-menu">
+        <ul class="navbar-nav" [class.compact-nav]="navItemCount >= 5" [class.mx-4]="navItemCount < 5" [class.mx-2]="navItemCount >= 5">
+          <!-- <li class="nav-item">
+            <a routerLink="/home" class="nav-link">
+              الرئيسيه <i class='bx bx-chevron-down'></i>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a routerLink="/programs" class="nav-link">
+              البرامج <i class='bx bx-chevron-down'></i>
+            </a>
+          </li> -->
+          <li class="nav-item" *ngIf="isAdmin">
+            <a routerLink="/users" class="nav-link">
+               لوحة التحكم  <i class='bx bx-chevron-down'></i>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a *ngIf="isCoach || isMentor || isAdmin" routerLink="/my-programs" class="nav-link">
+               برامجي التدريبية  <i class='bx bx-chevron-down'></i>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a *ngIf="isLoggedIn && hasSubscriptions" routerLink="/subscriptions" class="nav-link">
+              اشتراكاتي <i class='bx bx-chevron-down'></i>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a *ngIf="isLoggedIn && hasCertificates" routerLink="/my-certificates" class="nav-link">
+              شهاداتي <i class='bx bx-chevron-down'></i>
+            </a>
+          </li>
+          <li class="nav-item" *ngIf="isCoach || isMentor || isAdmin">
+            <a routerLink="/my-forms" class="nav-link">
+              استماراتي <i class='bx bx-chevron-down'></i>
+            </a>
+          </li>
+          <!-- <li class="nav-item">
+            <a *ngIf="isLoggedIn" routerLink="/programs" class="nav-link">
+              تصفح البرامج <i class='bx bx-chevron-down'></i>
+            </a>
+          </li> -->
+        </ul>
+        <div class="others-option d-flex align-items-center" [class.compact-others]="navItemCount >= 5">
+
+          <!-- Search Box (logged-in only) -->
+          <div class="option-item" *ngIf="isLoggedIn === true">
+            <form class="search-box" (ngSubmit)="search()">
+              <input type="text" class="input-search" placeholder="ابحث برقم البرنامج..." [(ngModel)]="searchText" name="search" inputmode="numeric" />
+              <button type="submit"><i class="flaticon-loupe"></i></button>
+            </form>
+          </div>
+
+          <!-- Notifications Dropdown -->
+          <div *ngIf="isLoggedIn === true" class="option-item position-relative">
+            <div class="notification-wrapper">
+              <button class="notification-btn" (click)="toggleNotifications()" type="button"
+                [class.active]="showNotifications">
+                <i class="bx bx-bell"></i>
+                <span *ngIf="unreadCount() > 0" class="notification-badge">{{ unreadCount() }}</span>
+              </button>
+
+              <!-- Notifications Dropdown -->
+              <div class="notifications-dropdown" [class.show]="showNotifications" *ngIf="showNotifications">
+                <!-- <div class="notifications-header">
+                  <h6>الإشعارات</h6>
+                  <button class="mark-all-read" (click)="markAllAsRead()" *ngIf="notifications.length > 0">
+                    تعيين الكل كمقروء
+                  </button>
+                </div> -->
+
+                <div class="notifications-body">
+                  <div *ngIf="loadingNotifications" class="loading-state">
+                    <i class="bx bx-loader-alt bx-spin"></i>
+                    جاري التحميل...
+                  </div>
+
+                  <div *ngIf="!loadingNotifications && notifications.length === 0" class="empty-state">
+                    <i class="bx bx-bell-off"></i>
+                    لا توجد إشعارات جديدة
+                  </div>
+
+                  <ng-container *ngFor="let notification of notifications">
+                    <a href="javascript:void(0)" (click)="handleNotificationClick(notification)"
+                      [ngClass]="{ 'notification-item': true, 'unread': !notification.isRead }">
+                      <div class="notification-content">
+                        <div class="notification-title">{{ notification.content }}</div>
+                        <div class="notification-time">
+                          {{ notification.creationDate | date: 'short' }}
+                        </div>
+                      </div>
+                      <div class="notification-status" *ngIf="!notification.isRead">
+                        <span class="unread-dot"></span>
+                      </div>
+                    </a>
+                  </ng-container>
+
+                </div>
+
+                <div class="notifications-footer" *ngIf="notifications.length > 0">
+                  <a routerLink="/notifications" (click)="closeNotifications()">
+                    عرض جميع الإشعارات
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Welcome Message -->
+          <!-- <div *ngIf="isLoggedIn === true" class="option-item">
+            <div class="fw-bold fs-5 text-primary mt-1">
+              <span class="text-muted">أهلاً بك،</span>
+              {{ currentUser?.userName }}
+            </div>
+          </div> -->
+
+          <!-- Profile Dropdown / Login Button -->
+          <div class="option-item" style="cursor: pointer;">
+            <!-- Loading State -->
+            <div *ngIf="isLoggedIn === null" class="default-btn loading-btn">
+              <i class="bx bx-loader-alt bx-spin"></i>
+              جاري التحميل...
+              <span></span>
+            </div>
+
+            <!-- Login Button -->
+
+            <a *ngIf="isLoggedIn == false" routerLink="/login" class="default-btn">
+              <i class="flaticon-left"></i>
+              الدخول
+              <span></span>
+            </a>
+
+            <a *ngIf="isLoggedIn == false" routerLink="/register" class="default-btn ms-2" style="background: #28a745;">
+              <i class="bx bx-user-plus"></i>
+              إنشاء حساب
+              <span></span>
+            </a>
+
+            <!-- Profile Dropdown -->
+            <div *ngIf="isLoggedIn === true" class="profile-dropdown-wrapper position-relative">
+              <button class="profile-btn" (click)="toggleProfileDropdown()" type="button"
+                [class.active]="showProfileDropdown">
+                <img *ngIf="currentUser?.profileImage" [src]="currentUser!.profileImage" alt="" class="navbar-profile-img" />
+                <i *ngIf="!currentUser?.profileImage" class="bx bx-user-circle"></i>
+              </button>
+
+              <!-- Profile Dropdown Menu -->
+              <div class="profile-dropdown" [class.show]="showProfileDropdown" *ngIf="showProfileDropdown">
+                <div class="profile-dropdown-header">
+                  <div class="user-info">
+                    <div class="user-avatar">
+                      <img *ngIf="currentUser?.profileImage" [src]="currentUser!.profileImage" alt="" class="dropdown-profile-img" />
+                      <i *ngIf="!currentUser?.profileImage" class="bx bx-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                      <div class="user-name">{{ currentUser?.userName }}</div>
+                      <div class="user-email" *ngIf="currentUser?.email">{{ currentUser?.email }}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="profile-dropdown-body">
+                  <a [routerLink]="['/profile',currentUser?.id]" class="dropdown-item"
+                    (click)="closeProfileDropdown()">
+                    <i class="bx bx-user me-2"></i>
+                    الملف الشخصي
+                  </a>
+
+                  <a *ngIf="hasCertificates" [routerLink]="['/my-certificates']" class="dropdown-item"
+                    (click)="closeProfileDropdown()">
+                    <i class="bx bxs-award me-2"></i>
+                    شهاداتي
+                  </a>
+
+                  <a *ngIf="isCoach || isMentor" routerLink="/verify-subscription" class="dropdown-item"
+                    (click)="closeProfileDropdown()">
+                    <i class="bx bx-badge-check me-2"></i>
+                    اشتراك المدرب
+                  </a>
+
+                  <div class="dropdown-divider"></div>
+                  <button class="dropdown-item logout-item" (click)="logout()" [disabled]="isLoggingOut">
+                    <i class="bx bx-log-out me-2" *ngIf="!isLoggingOut"></i>
+                    <i class="bx bx-loader-alt bx-spin me-2" *ngIf="isLoggingOut"></i>
+                    {{ isLoggingOut ? 'جاري الخروج...' : 'تسجيل الخروج' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<!-- Responsive Navbar -->
+<div class="responsive-navbar offcanvas offcanvas-end border-0 transition" [class.show]="classApplied">
+  <div class="offcanvas-header d-flex justify-content-between align-items-center">
+    <a routerLink="/" class="logo d-inline-block">
+      <div class="logo-wrapper">
+        <img src="images/cps_logo.png" alt="CPS" class="logo-img" />
+      </div>
+    </a>
+    <button type="button" (click)="toggleClass()" class="close-btn bg-transparent position-relative p-0 border-0">
+      <i class="bx bx-x fs-2"></i>
+    </button>
+  </div>
+
+  <div class="offcanvas-body">
+    <ul class="list-unstyled p-0 m-0">
+      <!-- <li>
+        <a routerLink="/home" class="d-block py-2 fw-bold">الرئيسيه</a>
+      </li> -->
+      <!-- <li>
+        <a routerLink="/programs" class="d-block py-2 fw-bold">البرامج</a>
+      </li> -->
+      <!--       
+      <div *ngIf="isMentor == true" style="background-color: red; width: 100px;height: 100px;">
+
+      </div> -->
+      <li *ngIf="isCoach || isMentor || isAdmin">
+        <a routerLink="/my-programs" (click)="toggleClass()" class="d-block py-2 fw-bold">برامجي التدريبية</a>
+      </li>
+      <li *ngIf="isAdmin && isLoggedIn">
+        <a routerLink="/users" (click)="toggleClass()" class="d-block py-2 fw-bold">اداره المستخدمين</a>
+      </li>
+      <li *ngIf="isLoggedIn === true && hasSubscriptions">
+        <a routerLink="/subscriptions" (click)="toggleClass()" class="d-block py-2 fw-bold">اشتراكاتي</a>
+      </li>
+      <li *ngIf="isLoggedIn === true && hasCertificates">
+        <a routerLink="/my-certificates" (click)="toggleClass()" class="d-block py-2 fw-bold">شهاداتي</a>
+      </li>
+      <li *ngIf="isCoach || isMentor || isAdmin">
+        <a routerLink="/my-forms" (click)="toggleClass()" class="d-block py-2 fw-bold">استماراتي</a>
+      </li>
+      <!-- <li *ngIf="isLoggedIn === true">
+        <a routerLink="/programs" class="d-block py-2 fw-bold">تصفح البرامج</a>
+      </li> -->
+    </ul>
+
+    <div class="my-3" *ngIf="isLoggedIn === true">
+      <form class="search-box" (ngSubmit)="search(); toggleClass()">
+        <input type="text" class="form-control mb-2" placeholder="ابحث برقم البرنامج..." [(ngModel)]="searchText" name="searchMobile" inputmode="numeric" />
+        <button type="submit" class="btn btn-primary w-100"><i class="flaticon-loupe me-1"></i> ابحث</button>
+      </form>
+    </div>
+
+    <div class="my-3">
+      <a *ngIf="isLoggedIn == false" routerLink="/register" (click)="toggleClass()" class="btn btn-success w-100">
+        <i class="bx bx-user-plus me-1"></i> إنشاء حساب
+      </a>
+    </div>
+
+    <div class="mt-4">
+      <!-- Loading State -->
+      <div *ngIf="isLoggedIn === null" class="btn btn-outline-secondary w-100 mb-2 disabled-btn">
+        <i class="bx bx-loader-alt bx-spin me-1"></i> جاري التحميل...
+      </div>
+
+      <!-- Login Button -->
+
+      <a *ngIf="isLoggedIn == false" routerLink="/login" (click)="toggleClass()" class="btn btn-outline-primary w-100 mb-2">
+        <i class="flaticon-left me-1"></i> الدخول
+      </a>
+      <!-- Profile Options for Mobile -->
+      <div *ngIf="isLoggedIn === true" class="mobile-profile-section">
+        <a [routerLink]="['/profile', currentUser?.id]" (click)="toggleClass()" class="btn btn-outline-primary w-100 mb-2">
+          <i class="bx bx-user me-1"></i> الملف الشخصي
+        </a>
+        <button (click)="logout()" class="btn btn-danger w-100" [disabled]="isLoggingOut">
+          <i class="bx bx-log-out me-1" *ngIf="!isLoggingOut"></i>
+          <i class="bx bx-loader-alt bx-spin me-1" *ngIf="isLoggingOut"></i>
+          {{ isLoggingOut ? 'جاري الخروج...' : 'تسجيل الخروج' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="offcanvas-backdrop fade" [class.show]="classApplied"></div>

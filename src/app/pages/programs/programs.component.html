@@ -1,0 +1,118 @@
+﻿<app-inner-page-banner [pageTitle]="'الدورات التدريبية'"></app-inner-page-banner>
+
+<div class="courses-area ptb-100 bg-fafafb">
+    <div class="container">
+
+        <!-- ===== Search by Program Number ===== -->
+        <div class="number-search-box">
+            <div class="number-search-header">
+                <i class="bx bx-search-alt-2"></i>
+                <span>البحث بـرقم البرنامج</span>
+            </div>
+            <div class="number-search-body">
+                <div class="number-search-input-row">
+                    <input
+                        type="number"
+                        class="number-search-input"
+                        [(ngModel)]="programNumberInput"
+                        placeholder="أدخل رقم الحقيبة (6 أرقام)..."
+                        min="1"
+                        (keyup.enter)="searchByNumber()">
+                    <button
+                        class="number-search-btn"
+                        (click)="searchByNumber()"
+                        [disabled]="isSearchingByNumber">
+                        <i class="bx" [class.bx-search]="!isSearchingByNumber" [class.bx-loader-alt]="isSearchingByNumber" [class.bx-spin]="isSearchingByNumber"></i>
+                        {{ isSearchingByNumber ? 'جاري البحث...' : 'بحث' }}
+                    </button>
+                    <button
+                        *ngIf="hasSearchedByNumber"
+                        class="number-clear-btn"
+                        (click)="clearNumberSearch()"
+                        title="مسح البحث">
+                        <i class="bx bx-x"></i>
+                    </button>
+                </div>
+
+                <!-- Error -->
+                <div class="number-search-error" *ngIf="numberSearchError">
+                    <i class="bx bx-info-circle"></i>
+                    {{ numberSearchError }}
+                </div>
+
+                <!-- Results -->
+                <div class="number-search-results" *ngIf="numberSearchResult && numberSearchResult.length > 0">
+                    <div class="number-result-card" *ngFor="let item of numberSearchResult">
+                        <div class="number-result-cover">
+                            <img *ngIf="item.coverUrl" [src]="item.coverUrl" alt="{{ item.title }}" />
+                            <div class="number-result-cover-placeholder" *ngIf="!item.coverUrl">
+                                <i class="bx bx-book-open"></i>
+                            </div>
+                        </div>
+                        <div class="number-result-info">
+                            <div class="number-result-id"># {{ item.programCode || item.id }}</div>
+                            <h3 class="number-result-title">{{ item.title }}</h3>
+                            <p class="number-result-details" *ngIf="item.details">{{ item.details }}</p>
+                            <div class="number-result-meta">
+                                <span class="number-result-price cd-price-badge cd-price-paid" *ngIf="item.price && item.price > 0">
+                                    <i class="bx bx-money"></i> ${{ item.price }}
+                                </span>
+                                <span class="number-result-price cd-price-badge cd-price-free" *ngIf="!item.price || item.price === 0">
+                                    <i class="bx bx-gift"></i> مجاني
+                                </span>
+                                <span class="number-result-status"
+                                    [class.status-active]="item.status === 'Active'"
+                                    [class.status-draft]="item.status !== 'Active'">
+                                    {{ item.status === 'Active' ? 'متاح' : 'غير متاح' }}
+                                </span>
+                            </div>
+                        </div>
+                        <a class="number-result-action" (click)="viewProgram(item.id)" [class.disabled]="navigatingProgramId === item.id">
+                            <i class="bx" [class.bx-chevron-left]="navigatingProgramId !== item.id" [class.bx-loader-alt]="navigatingProgramId === item.id" [class.bx-spin]="navigatingProgramId === item.id"></i>
+                            {{ navigatingProgramId === item.id ? 'جاري التحقق...' : 'عرض الحقيبة' }}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ===== End Search by Number ===== -->
+
+        <!-- Loading Skeleton -->
+        @if (isSearchingByNumber) {
+            <div class="row mt-4">
+                @for (item of skeletonArray; track $index) {
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="skeleton-card">
+                            <div class="course-image-skeleton">
+                                <div class="skeleton-shimmer"></div>
+                            </div>
+                            <div class="course-content-skeleton">
+                                <div class="coach-skeleton">
+                                    <div class="skeleton-circle"></div>
+                                    <div class="skeleton-text short"></div>
+                                </div>
+                                <div class="skeleton-text title"></div>
+                                <div class="skeleton-text medium"></div>
+                                <div class="skeleton-text medium"></div>
+                                <div class="course-footer-skeleton">
+                                    <div class="skeleton-text xs"></div>
+                                    <div class="skeleton-text xs"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <!-- Initial State -->
+        @else if (!hasSearchedByNumber) {
+            <div class="initial-search-prompt text-center py-5">
+                <i class="bx bx-search-alt-2"></i>
+                <h4>ابحث عن حقيبتك التدريبية</h4>
+                <p>أدخل رقم الحقيبة في مربع البحث أعلاه للعثور عليها</p>
+            </div>
+        }
+
+    </div>
+</div>

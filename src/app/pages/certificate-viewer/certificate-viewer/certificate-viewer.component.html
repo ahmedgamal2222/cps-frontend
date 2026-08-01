@@ -1,0 +1,26 @@
+<div class="certificate-viewer-page" style="max-width:600px;margin:100px auto;padding:32px;background:#fff;border-radius:16px;box-shadow:0 2px 16px #0001;text-align:center;">
+  <div class="certificate-header" style="margin-bottom:2px;">
+    <div class="certificate-icon" style="font-size:64px;color:#fbbc05;">
+      <i class="bx bx-medal"></i>
+    </div>
+    <h1 style="margin:16px 0 8px;">{{ certificateTitle }}</h1>
+    <p style="color:#666;">مبروك! لقد أكملت البرنامج بنجاح. يمكنك تحميل شهادة إتمام الدورة أو عرضها مباشرة.</p>
+  </div>
+
+  <button class="action-btn primary" *ngIf="certificateUrl" (click)="downloadCertificate()" style="margin-bottom:24px;">
+    <i class="bx bx-download"></i>
+    تحميل الشهادة
+  </button>
+
+  <div class="certificate-pdf-viewer" *ngIf="certificateUrl && isPdf(certificateUrl)" style="margin:32px 0;">
+    <iframe [src]="certificateUrl | safeUrl" width="100%" height="600" frameborder="0"></iframe>
+  </div>
+
+  <div class="certificate-info-block" style="margin-top:32px;">
+    <p>سيتم إرسال شهادة إتمام الدورة إلى بريدك الإلكتروني خلال دقائق.</p>
+    <p class="notification-text" style="color:#fbbc05;">
+      <i class="bx bx-bell"></i>
+      ستحصل على إشعار فور وصول الشهادة
+    </p>
+  </div>
+</div>

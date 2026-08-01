@@ -1,0 +1,135 @@
+<app-inner-page-banner [pageTitle]="'الدورات التدريبية'"></app-inner-page-banner>
+
+<div class="dashboard-wrapper">
+    <div class="row g-4">
+        <!-- Left Column: Program Update Form -->
+        <div class="col-lg-5 col-12">
+            <div class="dashboard-card">
+                <div class="dashboard-card__header">
+                    <div class="header-icon">
+                        <i class="bx bx-edit-alt"></i>
+                    </div>
+                    <h5 class="dashboard-card__title">تحديث معلومات الدورة</h5>
+                </div>
+                <div class="dashboard-card__body">
+                    <app-edit-program (statusEmitter)="receiveData($event)" [programId]="programId"></app-edit-program>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Sections List -->
+        <div class="col-lg-7 col-12">
+            <div class="dashboard-card">
+                <div class="dashboard-card__header">
+                    <div class="header-icon">
+                        <i class="bx bx-layer"></i>
+                    </div>
+                    <h5 class="dashboard-card__title">إدارة الأقسام والمحتوى</h5>
+                </div>
+                <div class="dashboard-card__body">
+                    <app-program-sections [programStatus]="programStatus" [programId]="programId"></app-program-sections>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Coupons Row -->
+    <div class="row g-4 mt-1">
+        <div class="col-12">
+            <div class="dashboard-card">
+                <div class="dashboard-card__header">
+                    <div class="header-icon">
+                        <i class="bx bx-purchase-tag"></i>
+                    </div>
+                    <h5 class="dashboard-card__title">كوبونات البرنامج</h5>
+                </div>
+                <div class="dashboard-card__body">
+
+                    <!-- Create coupon form -->
+                    <div class="coupon-create-row">
+                        <div class="coupon-field">
+                            <label>كود الكوبون</label>
+                            <input type="text" [(ngModel)]="newCoupon.code" placeholder="تلقائي إن تُركت فارغة" maxlength="50" />
+                        </div>
+                        <div class="coupon-field">
+                            <label>النوع</label>
+                            <select [(ngModel)]="newCoupon.type">
+                                <option [ngValue]="0">مجاني 100%</option>
+                                <option [ngValue]="1">خصم بنسبة %</option>
+                            </select>
+                        </div>
+                        <div class="coupon-field" *ngIf="newCoupon.type === 1">
+                            <label>نسبة الخصم %</label>
+                            <input type="number" [(ngModel)]="newCoupon.discountPercentage" min="1" max="99" />
+                        </div>
+                        <div class="coupon-field">
+                            <label>تاريخ الانتهاء (اختياري)</label>
+                            <input type="date" [(ngModel)]="newCoupon.expiresAt" />
+                        </div>
+                        <div class="coupon-field">
+                            <label>أقصى استخدام (اختياري)</label>
+                            <input type="number" [(ngModel)]="newCoupon.maxUsages" min="1" placeholder="غير محدود" />
+                        </div>
+                        <div class="coupon-field coupon-field-btn">
+                            <button class="btn-add-coupon" (click)="createCoupon()" [disabled]="couponSubmitting">
+                                <i class="bx bx-plus"></i> إنشاء كوبون
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Coupons list -->
+                    <div *ngIf="couponsLoading" class="text-center py-3 text-muted">جارٍ التحميل...</div>
+
+                    <div *ngIf="!couponsLoading && !coupons.length" class="empty-coupons">
+                        لا توجد كوبونات بعد. أنشئ أول كوبون لهذا البرنامج.
+                    </div>
+
+                    <div class="coupon-table-wrap" *ngIf="!couponsLoading && coupons.length">
+                        <table class="coupon-table">
+                            <thead>
+                                <tr>
+                                    <th>الكود</th>
+                                    <th>النوع</th>
+                                    <th>الخصم</th>
+                                    <th>الاستخدام</th>
+                                    <th>الانتهاء</th>
+                                    <th>الحالة</th>
+                                    <th>إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let c of coupons">
+                                    <td><span class="coupon-code">{{ c.code }}</span></td>
+                                    <td>
+                                        <span class="badge-type" [class.free]="c.type === 'Free'" [class.discount]="c.type !== 'Free'">
+                                            {{ c.type === 'Free' ? 'مجاني' : 'خصم' }}
+                                        </span>
+                                    </td>
+                                    <td>{{ c.discountPercentage }}%</td>
+                                    <td>{{ c.usageCount }}{{ c.maxUsages ? ' / ' + c.maxUsages : '' }}</td>
+                                    <td>{{ c.expiresAt ? (c.expiresAt | date:'yyyy/MM/dd') : 'غير محدود' }}</td>
+                                    <td>
+                                        <span class="status-badge" [class.active]="c.isActive">
+                                            {{ c.isActive ? 'مفعّل' : 'معطّل' }}
+                                        </span>
+                                    </td>
+                                    <td class="action-btns">
+                                        <button class="icon-btn toggle" (click)="toggleCoupon(c)" [title]="c.isActive ? 'تعطيل' : 'تفعيل'">
+                                            {{ c.isActive ? '⏸' : '▶' }}
+                                        </button>
+                                        <button class="icon-btn danger" (click)="deleteCoupon(c)" title="حذف">✕</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<ngx-spinner bdColor="rgba(0, 0, 0, 0.8)" size="default" color="#fff" type="cube-transition" [fullScreen]="true"
+    [zIndex]="9999">
+</ngx-spinner>

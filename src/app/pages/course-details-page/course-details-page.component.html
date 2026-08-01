@@ -1,0 +1,267 @@
+<app-inner-page-banner [pageTitle]="'تفاصيل البرنامج'" />
+<!-- Course Details -->
+<div class="course-details-area pb-100">
+    <div class="course-details-hero" *ngIf="programDetails?.cover">
+        <div class="hero-image-wrapper">
+            <img [src]="programDetails?.cover" alt="غلاف البرنامج">
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <h1>{{programDetails?.title}}</h1>
+                <div class="hero-meta" *ngIf="programDetails?.coachName">
+                    <i class="bx bx-user"></i>
+                    <span>{{programDetails?.coachName}}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 col-md-12">
+                <div class="course-details-desc">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" type="button" role="tab" (click)="switchTab($event, 'tab1')"
+                                [ngClass]="{'active': currentTab === 'tab1'}">
+                                نظره عامه
+                            </button>
+                        </li>
+                        <!-- تم إخفاء تبويب المقرر -->
+                        <!-- <li class="nav-item" role="presentation">
+                            <button class="nav-link" type="button" role="tab" (click)="switchTab($event, 'tab2')"
+                                [ngClass]="{'active': currentTab === 'tab2'}">
+                                المقرر
+                            </button>
+                        </li> -->
+                        <!-- <li class="nav-item" role="presentation">
+                            <button class="nav-link" type="button" role="tab" (click)="switchTab($event, 'tab3')" [ngClass]="{'active': currentTab === 'tab3'}">
+                                المدرب
+                            </button>
+                        </li> -->
+                        <!-- <li class="nav-item" role="presentation">
+                            <button class="nav-link" type="button" role="tab" (click)="switchTab($event, 'tab4')" [ngClass]="{'active': currentTab === 'tab4'}">
+                                Reviews
+                            </button>
+                        </li> -->
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" role="tabpanel" id="tab1" *ngIf="currentTab === 'tab1'">
+                            <h2>{{programDetails?.title}}</h2>
+                            <hr>
+                            <div class="courses-overview">
+                                <h3>تفاصيل البرنامج</h3>
+                                <p>{{programDetails?.details}}</p>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade show active" role="tabpanel" id="tab2" *ngIf="sectionsOpened">
+                            <app-sections-with-programs [programId]="programId" [hidden]="currentTab != 'tab2' ">
+                            </app-sections-with-programs>
+
+
+
+                        </div>
+                        <!-- <div class="tab-pane fade show active" role="tabpanel" id="tab3" *ngIf="currentTab === 'tab3'">
+                            <div class="courses-instructor">
+                                <div class="single-advisor-box">
+                                    <div class="row align-items-center">
+                                        <div class="col-lg-4 col-md-4">
+                                            <div class="advisor-image">
+                                                <img [src]="programDetails?.coachImage || 'images/speaker/img2.jpg'" alt="image">
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-8 col-md-8">
+                                            <div class="advisor-content">
+                                                <h3>{{programDetails?.coachName}}</h3>
+                                                <span class="sub-title">{{programDetails?.coachTitle}}</span>
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div> -->
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-12">
+                <div class="course-details-info">
+                    <div class="image">
+                        <img [src]="programDetails?.cover" alt="image">
+                        <button type="button" class="link-btn popup-youtube border-0 p-0 bg-transparent"
+                            (click)="openPopup()"></button>
+                        <div class="content">
+                            <i class='bx bx-show'></i>
+                            <span>تفاصيل</span>
+                        </div>
+                    </div>
+                    <ul class="info">
+                        <li>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="bx bx-hash"></i> رقم الحقيبة</span>
+                                {{programDetails?.programCode || programDetails?.id}}
+                            </div>
+                        </li>
+                        <!-- <li class="price">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="flaticon-price-tag"></i> السعر</span>
+                                ${{programDetails?.price}}
+                            </div>
+                        </li> -->
+                        <!-- Price row -->
+                        <li class="cd-price-row">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="flaticon-price-tag"></i> السعر</span>
+                                <span class="cd-price-badge cd-price-free" *ngIf="!programDetails?.price || programDetails?.price === 0">
+                                    <i class="bx bx-gift"></i> مجاني
+                                </span>
+                                <span class="cd-price-badge cd-price-paid" *ngIf="programDetails?.price && programDetails?.price! > 0">
+                                    ${{ programDetails?.price }}
+                                </span>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="flaticon-teacher"></i> المدرب</span>
+                                {{programDetails?.coachName}}
+                            </div>
+                        </li>
+                        <li>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="flaticon-stopwatch"></i> المدة</span>
+                                {{programDetails?.duration}} يوم
+                            </div>
+                        </li>
+
+                        <li>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="flaticon-web"></i> عدد التسجيلات</span>
+                                {{programDetails?.noParticipants || 0}}
+
+                            </div>
+                        </li>
+                    </ul>
+
+                    <div class="btn-box">
+                        <!-- Price hero block above button -->
+                        <div class="cd-price-hero" *ngIf="canRegister && programDetails?.price && programDetails?.price! > 0">
+
+                            <!-- Price display -->
+                            <div class="cd-price-display">
+                                <span class="cd-price-original" [class.cd-price-struck]="couponPreview">
+                                    ${{ programDetails?.price }}
+                                </span>
+                                <ng-container *ngIf="couponPreview">
+                                    <span class="cd-price-arrow">←</span>
+                                    <span class="cd-price-final">
+                                        {{ couponPreview.finalPrice <= 0 ? 'مجاني' : '$' + couponPreview.finalPrice }}
+                                    </span>
+                                    <span class="cd-discount-badge">خصم {{ couponPreview.discountPercentage }}%</span>
+                                </ng-container>
+                            </div>
+
+                            <!-- Coupon input row -->
+                            <div class="cd-coupon-row">
+                                <div class="cd-coupon-input-wrap" [class.cd-coupon-success]="couponPreview" [class.cd-coupon-error]="couponError">
+                                    <i class="bx bx-purchase-tag cd-coupon-icon"></i>
+                                    <input type="text"
+                                           class="cd-coupon-input"
+                                           placeholder="كود الخصم أو الكود المجاني"
+                                           [(ngModel)]="couponCode"
+                                           (keyup.enter)="previewCoupon()"
+                                           (input)="couponPreview = null; couponError = false" />
+                                    <button *ngIf="couponCode" type="button" class="cd-coupon-clear" (click)="couponCode = ''; couponPreview = null; couponError = false" title="مسح">×</button>
+                                </div>
+                                <button type="button" class="cd-coupon-btn" (click)="previewCoupon()" [disabled]="!couponCode.trim()">
+                                    <i class="bx bx-check-circle"></i>
+                                    تطبيق
+                                </button>
+                            </div>
+
+                            <!-- Success feedback -->
+                            <div class="cd-coupon-feedback cd-coupon-feedback-success" *ngIf="couponPreview">
+                                <i class="bx bxs-discount"></i>
+                                <span *ngIf="couponPreview.couponType === 'Free'">كود مجاني 100% ✅ سيتم التسجيل بدون رسوم</span>
+                                <span *ngIf="couponPreview.couponType !== 'Free'">تم تطبيق خصم {{ couponPreview.discountPercentage }}% — السعر الجديد: ${{ couponPreview.finalPrice }}</span>
+                            </div>
+
+                            <span class="cd-price-hero-note">سيتم توجيهك لبوابة الدفع الآمنة</span>
+                        </div>
+                        <div class="cd-price-hero cd-price-hero-free" *ngIf="canRegister && (!programDetails?.price || programDetails?.price === 0)">
+                            <span class="cd-price-hero-amount"><i class="bx bx-gift"></i> مجاني</span>
+                            <span class="cd-price-hero-note">التسجيل مجاني بدون رسوم</span>
+                        </div>
+                        <a *ngIf="canRegister" class="default-btn" (click)="registerProgram()" style="white-space:nowrap;">
+                            <i class="flaticon-price-tag"></i>
+                            <ng-container *ngIf="programDetails?.price && programDetails?.price! > 0">
+                                <ng-container *ngIf="couponPreview">
+                                    <ng-container *ngIf="couponPreview.finalPrice <= 0">التسجيل مجاناً</ng-container>
+                                    <ng-container *ngIf="couponPreview.finalPrice > 0">اشترك الآن &middot; ${{ couponPreview.finalPrice }}</ng-container>
+                                </ng-container>
+                                <ng-container *ngIf="!couponPreview">اشترك الآن &middot; ${{ programDetails?.price }}</ng-container>
+                            </ng-container>
+                            <ng-container *ngIf="!programDetails?.price || programDetails?.price === 0">التسجيل مجاناً</ng-container>
+                            <span></span>
+                        </a>
+                        <div *ngIf="canRegister" class="trial-info-text">
+                            <i class="bx bx-info-circle"></i>
+                            <small>لاستمرارية استخدام النظام يجب تحقيق شرط التأهل خلال أول 10 أيام من الشهر</small>
+                        </div>
+                        <ng-container *ngIf="!isLoggedIn">
+                            <a class="default-btn" (click)="goToLogin()" style="cursor:pointer;">
+                                <i class="flaticon-price-tag"></i>
+                                تسجيل الدخول للاشتراك
+                                <span></span>
+                            </a>
+                            <div class="trial-info-text" style="margin-top:8px;">
+                                <small>ليس لديك حساب؟
+                                    <a (click)="goToRegister()" style="cursor:pointer; color: var(--mainColor); font-weight: 600;">إنشاء حساب جديد</a>
+                                </small>
+                            </div>
+                        </ng-container>
+                        <!-- <a routerLink="." class="default-btn">
+                            <i class="flaticon-price-tag"></i>
+                            التسجيل الان
+                            <span></span>
+                        </a> -->
+                    </div>
+                    <!-- <div class="course-share">
+                        <div class="share-info">
+                            <span>
+                                <i class="flaticon-share"></i>
+                                شارك هذا البرنامج 
+                            </span>
+
+                        </div>
+                    </div> -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Course Details -->
+
+<!-- <app-related-courses /> -->
+
+
+<!-- Video Popup -->
+<div class="mfp-wrap mfp-close-btn-in mfp-auto-cursor mfp-fade mfp-ready" *ngIf="isOpen" tabindex="-1">
+    <div class="mfp-container mfp-iframe-holder">
+        <div class="mfp-content">
+            <div class="mfp-iframe-scaler">
+                <button (click)="closePopup()" title="Close (Esc)" type="button" class="mfp-close">
+                    ×
+                </button>
+                <iframe *ngIf="safeCoverUrl" [src]="safeCoverUrl" title="Placeholder video" frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                <!-- <iframe e *ngIf="safeCoverUrl" [src]="safeCoverUrl" title="Placeholder video"allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe> -->
+            </div>
+        </div>
+    </div>
+</div>
+<div class="mfp-bg mfp-fade mfp-ready" *ngIf="isOpen"></div>
+
+
+<ngx-spinner bdColor="rgba(0, 0, 0, 0.8)" size="default" color="#fff" type="cube-transition" [fullScreen]="true"
+    [zIndex]="9999">
+</ngx-spinner>

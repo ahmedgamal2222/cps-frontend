@@ -1,0 +1,160 @@
+<app-navbar />
+
+<app-inner-page-banner [pageTitle]="'التسجيل'" />
+
+
+
+<div class="contact-area pb-100 pt-70">
+  <div class="container">
+
+    <div class="row align-items-center">
+      <div class="col-lg-6 col-md-12 d-none d-lg-block">
+        <div class="contact-image">
+          <img src="images/about/login.jpg" alt="image">
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-12">
+        <div class="contact-form">
+          <div class="section-title">
+            <h2 class="sub-title">
+              <img src="images/star-icon.png" alt="image"> إنشاء حساب جديد
+            </h2>
+          </div>
+
+          <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+            <div class="row g-3">
+
+              <!-- الاسم بالعربية -->
+              <div class="col-12">
+                <div class="form-group">
+                  <input
+                    type="text"
+                    formControlName="arName"
+                    class="form-control"
+                    placeholder="الاسم الكامل"
+                    [class.is-invalid]="registerForm.get('arName')?.touched && registerForm.get('arName')?.invalid"
+                  >
+                  <div *ngIf="registerForm.get('arName')?.touched && registerForm.get('arName')?.invalid" class="text-danger mt-1">
+                    <small *ngIf="registerForm.get('arName')?.errors?.['required']">الاسم مطلوب</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- رقم العضوية -->
+              <div class="col-12">
+                <div class="form-group">
+                  <div class="form-check mb-2">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      id="noMemberCode"
+                      [(ngModel)]="noMemberCode"
+                      [ngModelOptions]="{standalone: true}"
+                    >
+                    <label class="form-check-label" for="noMemberCode">لا أملك رقم عضوية</label>
+                  </div>
+                  <input
+                    *ngIf="!noMemberCode"
+                    type="text"
+                    formControlName="memberCode"
+                    class="form-control"
+                    placeholder="رقم العضوية (8 أرقام على الأقل)"
+                    [class.is-invalid]="registerForm.get('memberCode')?.touched && registerForm.get('memberCode')?.invalid"
+                  >
+                  <div *ngIf="!noMemberCode && registerForm.get('memberCode')?.touched && registerForm.get('memberCode')?.invalid" class="text-danger mt-1">
+                    <small *ngIf="registerForm.get('memberCode')?.errors?.['minlength']">رقم العضوية يجب أن يكون 8 أرقام على الأقل</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- البريد الإلكتروني -->
+              <div class="col-12">
+                <div class="form-group">
+                  <input
+                    type="email"
+                    formControlName="email"
+                    class="form-control"
+                    placeholder="البريد الإلكتروني"
+                    [class.is-invalid]="registerForm.get('email')?.touched && registerForm.get('email')?.invalid"
+                  >
+                  <div *ngIf="registerForm.get('email')?.touched && registerForm.get('email')?.invalid" class="text-danger mt-1">
+                    <small *ngIf="registerForm.get('email')?.errors?.['required']">البريد الإلكتروني مطلوب</small>
+                    <small *ngIf="registerForm.get('email')?.errors?.['email']">صيغة البريد الإلكتروني غير صحيحة</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- كلمة المرور -->
+              <div class="col-12">
+                <div class="form-group">
+                  <input
+                    type="password"
+                    formControlName="password"
+                    class="form-control"
+                    placeholder="كلمة المرور (6 أحرف أو أرقام على الأقل)"
+                    [class.is-invalid]="registerForm.get('password')?.touched && registerForm.get('password')?.invalid"
+                  >
+                  <div *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid" class="text-danger mt-1">
+                    <small *ngIf="registerForm.get('password')?.errors?.['required']">كلمة المرور مطلوبة</small>
+                    <small *ngIf="registerForm.get('password')?.errors?.['minlength']">كلمة المرور يجب أن تكون 6 أحرف على الأقل</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- تأكيد كلمة المرور -->
+              <div class="col-12">
+                <div class="form-group">
+                  <input
+                    type="password"
+                    formControlName="confirmPassword"
+                    class="form-control"
+                    placeholder="تأكيد كلمة المرور"
+                    [class.is-invalid]="(registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.invalid) || (registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched)"
+                  >
+                  <div *ngIf="registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.invalid" class="text-danger mt-1">
+                    <small *ngIf="registerForm.get('confirmPassword')?.errors?.['required']">تأكيد كلمة المرور مطلوب</small>
+                  </div>
+                  <div *ngIf="registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched" class="text-danger mt-1">
+                    <small>كلمة المرور وتأكيدها غير متطابقتين</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- رسائل الخطأ والنجاح -->
+              <div class="col-12" *ngIf="errorMessage && errorMessage.length > 0">
+                <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+              </div>
+              <div class="col-12" *ngIf="inforMessage && inforMessage.length > 0">
+                <div class="alert alert-success" role="alert">{{ inforMessage }}</div>
+              </div>
+
+              <!-- زر التسجيل -->
+              <div class="col-12">
+                <button type="submit" class="default-btn" [disabled]="registerForm.invalid">
+                  <i class="flaticon-tick"></i>
+                  إنشاء الحساب
+                  <span></span>
+                </button>
+              </div>
+
+            </div>
+          </form>
+
+          <div class="text-center mt-4">
+            <span>لديك حساب بالفعل؟ </span>
+            <a routerLink="/login" class="text-primary fw-bold">سجّل الدخول</a>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-footer />
+
+
+<ngx-spinner bdColor="rgba(0, 0, 0, 0.8)" size="default" color="#fff" type="cube-transition" [fullScreen]="true"
+  [zIndex]="9999">
+</ngx-spinner>
